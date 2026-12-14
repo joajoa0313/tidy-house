@@ -569,16 +569,16 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 }
 .teacher-card {
   width: 64em; background: var(--card); border: .2em solid var(--line); border-radius: 1.8em;
-  padding: 1em 2.6em 1.2em; box-shadow: 0 .5em 1.6em rgba(73,53,45,.12); text-align: center;
+  padding: .7em 2.6em .8em; box-shadow: 0 .5em 1.6em rgba(73,53,45,.12); text-align: center;
 }
-.teacher-card h2 { font-size: 2.4em; margin: 0; }
-.teacher-card .note.small { text-align: center; margin: .2em 0 .6em; }
+.teacher-card h2 { font-size: 2.1em; margin: 0; }
+.teacher-card .note.small { text-align: center; margin: .1em 0 .2em; }
 .set-title { font-size: 1.6em; text-align: left; margin: .3em 0 0; }
-.teacher-card .levels { margin: .3em 0 .7em; }
-.teacher-card .level-card { font-size: .62em; }
-.set-rows { display: flex; flex-direction: column; gap: .6em; margin-bottom: 1em; }
-.set-row { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .4em 1.2em; border: .12em solid var(--line); border-radius: 1em; background: #fff; }
-.set-name { font-size: 1.6em; text-align: left; }
+.teacher-card .levels { margin: .2em 0 .5em; }
+.teacher-card .level-card { font-size: .56em; }
+.set-rows { display: flex; flex-direction: column; gap: .4em; margin-bottom: .7em; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .2em 1.2em; border: .12em solid var(--line); border-radius: 1em; background: #fff; }
+.set-name { font-size: 1.45em; text-align: left; }
 .set-name small { display: block; font-size: .7em; opacity: .75; }
 .switch {
   position: relative; flex: none; width: 6em; height: 3.2em; min-height: var(--tap); border-radius: 2em; cursor: pointer;

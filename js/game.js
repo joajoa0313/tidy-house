@@ -8,7 +8,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const GAME = {
-  name: '', level: 0, sound: true,
+  name: '', level: 0, sound: true, voice: true,
   hero: { preset: 'char_1', look: { ...LOOK_DEFAULT } },
 };
 
@@ -56,8 +56,11 @@ function showScreen(id) {
 }
 
 /* ---------- 소리 ---------- */
-function setSound(on) {
-  GAME.sound = on;
+// 효과음
+function setSound(on) { GAME.sound = on; }
+// 읽어 주기 (목소리)
+function setVoice(on) {
+  GAME.voice = on;
   if (!on) speechSynthesis?.cancel();
 }
 
@@ -69,12 +72,13 @@ function loadSettings() {
   const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   GAME.level = st.level === 2 ? 2 : 1;
   setSound(st.sound !== false);
+  setVoice((st.voice ?? st.sound) !== false);   // 예전 설정(소리 하나)도 이어받음
   document.body.classList.toggle('reduce-motion', st.motion ?? reduce);
 }
 function saveSettings() {
   try {
     localStorage.setItem(SETTING_KEY, JSON.stringify({
-      level: GAME.level, sound: GAME.sound, motion: document.body.classList.contains('reduce-motion'),
+      level: GAME.level, sound: GAME.sound, voice: GAME.voice, motion: document.body.classList.contains('reduce-motion'),
     }));
   } catch (e) {}
 }
@@ -84,11 +88,12 @@ function renderTeacher() {
     c.classList.toggle('on', on);
     c.setAttribute('aria-checked', on);
   });
+  $('#set-voice').setAttribute('aria-checked', GAME.voice);
   $('#set-sound').setAttribute('aria-checked', GAME.sound);
   $('#set-motion').setAttribute('aria-checked', document.body.classList.contains('reduce-motion'));
 }
 function speak(text) {
-  if (!GAME.sound || !window.speechSynthesis || !text) return;
+  if (!GAME.voice || !window.speechSynthesis || !text) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}☀-➿~▶◀✓]/gu, ''));
   u.lang = 'ko-KR';
@@ -179,6 +184,7 @@ function setupStart() {
   }).join(''));
   $('#btn-teacher').onclick = () => { renderTeacher(); showScreen('teacher-screen'); };
   $$('.level-card').forEach(c => c.onclick = () => { GAME.level = +c.dataset.level; SFX.pick(); renderTeacher(); });
+  $('#set-voice').onclick = () => { setVoice(!GAME.voice); renderTeacher(); };
   $('#set-sound').onclick = () => { setSound(!GAME.sound); renderTeacher(); };
   $('#set-motion').onclick = () => { document.body.classList.toggle('reduce-motion'); renderTeacher(); };
   $('#btn-teacher-done').onclick = () => { saveSettings(); showScreen('title'); $('#btn-teacher').focus(); };
