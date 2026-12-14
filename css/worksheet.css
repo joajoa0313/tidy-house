@@ -1,0 +1,89 @@
+/* 활동지: 화면에서는 A4 미리보기, 인쇄하면 A4 세로 한 장씩 */
+:root { --ink: #49352D; --line: #D9B98C; --main: #FFD65A; --cream: #FFF8E9; --sel: #3478C7; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #efe6d6; color: var(--ink);
+  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+/* ---------- 고르는 곳 ---------- */
+.ws-bar {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  padding: 14px 20px; background: var(--cream); border-bottom: 3px solid var(--line);
+}
+.ws-bar h1 { font-size: 22px; margin: 0 10px 0 0; }
+.ws-back { color: var(--ink); text-decoration: none; font-size: 16px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+.ws-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ws-label { font-weight: 700; margin-right: 2px; }
+.ws-bar button {
+  font: inherit; font-size: 16px; min-height: 44px; padding: 6px 14px; border-radius: 12px; cursor: pointer;
+  background: #fff; color: var(--ink); border: 2px solid var(--line);
+}
+.ws-bar button.on { background: var(--sel); border-color: var(--sel); color: #fff; font-weight: 700; }
+.ws-bar button.main { background: var(--main); border-color: #E9B92F; font-weight: 700; }
+.ws-bar button:focus-visible, .ws-back:focus-visible { outline: 3px solid var(--sel); outline-offset: 2px; }
+.ws-actions { display: flex; gap: 8px; margin-left: auto; }
+.ws-tip { width: 100%; margin: 0; font-size: 14px; opacity: .8; }
+
+/* ---------- A4 한 장 ---------- */
+.ws-pages { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px 0 60px; }
+.ws-loading { font-size: 20px; }
+.ws-page {
+  width: 210mm; height: 297mm; padding: 12mm; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.18);
+  display: flex; flex-direction: column; overflow: hidden; position: relative;
+}
+
+.ws-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: .6mm solid var(--ink); padding-bottom: 3mm; }
+.ws-logo { font-size: 3.6mm; padding: .6mm 2.5mm; border-radius: 3mm; background: var(--cream); border: .3mm solid var(--line); }
+.ws-title h2 { font-size: 7mm; margin: 2mm 0 0; white-space: nowrap; }
+.ws-who { flex: none; white-space: nowrap; display: flex; align-items: flex-end; gap: 2mm; font-size: 4.4mm; }
+.ws-who i { display: inline-block; width: 34mm; border-bottom: .4mm solid var(--ink); height: 6mm; }
+.ws-who i.short { width: 22mm; }
+.ws-steps { margin: 3mm 0 4mm; padding-left: 7mm; font-size: 5mm; line-height: 1.5; }
+.ws-steps b { color: #c2410c; }
+
+/* 그림 공통: --s 로 크기 차이(큰 옷/작은 옷)를 그대로 보여 줌 */
+.ws-art { display: flex; align-items: center; justify-content: center; width: calc(86% * var(--s)); height: calc(86% * var(--s)); }
+.ws-art img, .ws-art svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ws-emo { font-size: 14mm; line-height: 1; }
+.ws-look { display: inline-flex; width: 13mm; height: 13mm; align-items: center; justify-content: center; flex: none; }
+.ws-look img, .ws-look svg { width: 100%; height: 100%; object-fit: contain; }
+.ws-look.small { width: 9mm; height: 9mm; }
+.ws-dot { width: 10mm; height: 10mm; border-radius: 50%; border: .5mm solid rgba(0,0,0,.25); display: block; }
+
+/* ---------- 오려 붙이기 ---------- */
+.ws-boxes { display: grid; gap: 4mm; flex: 1; min-height: 0; }
+.cut.n2 .ws-boxes { grid-template-columns: 1fr 1fr; }
+.cut.n3 .ws-boxes { grid-template-columns: 1fr 1fr 1fr; }
+.ws-box { border: .7mm solid var(--ink); border-radius: 5mm; display: flex; flex-direction: column; overflow: hidden; }
+.ws-box-head { height: 21mm; flex: none; display: flex; align-items: center; justify-content: center; gap: 3mm; padding: 2.5mm; background: var(--cream); border-bottom: .5mm solid var(--line); font-size: 6mm; }
+.ws-box-head .ws-look { width: 16mm; height: 16mm; }
+.ws-box-head .ws-look.small { width: 11mm; height: 11mm; }
+.ws-box-body { flex: 1; background-image: radial-gradient(circle, #e6dccb .45mm, transparent .5mm); background-size: 6mm 6mm; }
+
+.ws-cut-title { margin: 5mm 0 2mm; font-size: 5mm; font-weight: 700; display: flex; align-items: center; gap: 2mm; }
+.ws-cut-title::after { content: ''; flex: 1; border-top: .5mm dashed var(--ink); }
+.ws-cards { flex: none; display: grid; grid-template-columns: repeat(6, 1fr); border-top: .5mm dashed #777; border-left: .5mm dashed #777; }
+.ws-card { aspect-ratio: 1; border-right: .5mm dashed #777; border-bottom: .5mm dashed #777; display: flex; align-items: center; justify-content: center; }
+
+/* ---------- 알맞은 것 찾아 ○하기 ---------- */
+.circle .ws-row { flex: 1; display: flex; flex-direction: column; border: .6mm solid var(--line); border-radius: 5mm; padding: 3mm 4mm; margin-bottom: 4mm; min-height: 0; }
+.ws-q { display: flex; align-items: center; gap: 3mm; font-size: 6mm; margin-bottom: 2mm; }
+.ws-q b { background: #fff3c4; padding: 0 1.5mm; border-radius: 1.5mm; }
+.ws-num { width: 9mm; height: 9mm; border-radius: 50%; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 5mm; flex: none; }
+.ws-row-items { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 1fr; gap: 3mm; }
+.circle.n2 .ws-row-items { grid-template-columns: repeat(3, 1fr); }
+.ws-cell { min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: 4mm; background: #fffdf8; border: .3mm solid #eee2cf; }
+
+/* ---------- 인쇄 ---------- */
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .ws-pages { padding: 0; gap: 0; display: block; }
+  .ws-page { box-shadow: none; break-after: page; page-break-after: always; }
+  .ws-page:last-child { break-after: auto; page-break-after: auto; }
+}
+.ws-cards.c4 { grid-template-columns: repeat(4, 1fr); }
+.ws-cards.c5 { grid-template-columns: repeat(5, 1fr); }

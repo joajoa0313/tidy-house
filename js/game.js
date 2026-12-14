@@ -182,6 +182,7 @@ function setupStart() {
   $('#set-sound').onclick = () => { setSound(!GAME.sound); renderTeacher(); };
   $('#set-motion').onclick = () => { document.body.classList.toggle('reduce-motion'); renderTeacher(); };
   $('#btn-teacher-done').onclick = () => { saveSettings(); showScreen('title'); $('#btn-teacher').focus(); };
+  $('#btn-worksheet').onclick = () => { saveSettings(); location.href = 'worksheet.html'; };
 }
 
 function renderMaker() {

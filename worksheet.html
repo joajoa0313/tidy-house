@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우리 집 정리 대장 · 활동지</title>
+  <link rel="stylesheet" href="css/worksheet.css">
+</head>
+<body>
+  <!-- 고르는 곳 (인쇄할 때는 안 나옴) -->
+  <header class="ws-bar no-print">
+    <a class="ws-back" href="index.html">◀ 게임으로</a>
+    <h1>활동지 만들기</h1>
+
+    <div class="ws-group" role="radiogroup" aria-label="활동">
+      <span class="ws-label">활동</span>
+      <button data-k="kind" data-v="cut" class="on">✂️ 오려 붙이기</button>
+      <button data-k="kind" data-v="circle">⭕ 알맞은 것 찾아 ○하기</button>
+    </div>
+    <div class="ws-group" role="radiogroup" aria-label="주제">
+      <span class="ws-label">주제</span>
+      <button data-k="topic" data-v="size" class="on">빨래 · 크기</button>
+      <button data-k="topic" data-v="color">과일 · 색깔</button>
+      <button data-k="topic" data-v="shape">블럭 · 모양</button>
+      <button data-k="topic" data-v="pattern">선물 · 무늬</button>
+      <button data-k="topic" data-v="all">전체 (4장)</button>
+    </div>
+    <div class="ws-group" role="radiogroup" aria-label="수준">
+      <span class="ws-label">수준</span>
+      <button data-k="level" data-v="1" class="on">1수준 · 두 가지</button>
+      <button data-k="level" data-v="2">2수준 · 세 가지</button>
+    </div>
+    <div class="ws-actions">
+      <button id="ws-shuffle">🔀 다시 섞기</button>
+      <button id="ws-print" class="main">🖨️ 인쇄하기</button>
+    </div>
+    <p class="ws-tip">A4 세로로 인쇄돼요. 인쇄 창에서 <b>배경 그래픽</b>을 켜면 색이 더 잘 나와요.</p>
+  </header>
+
+  <main id="pages" class="ws-pages"><p class="ws-loading">그림을 불러오는 중…</p></main>
+
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/worksheet.js"></script>
+</body>
+</html>

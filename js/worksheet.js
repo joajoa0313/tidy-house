@@ -1,0 +1,144 @@
+/* =========================================================
+   활동지 만들기: 오려 붙이기 / 알맞은 것 찾아 ○하기
+   - 게임과 같은 물건·그림·분류 기준(수준)을 씀
+   - 인쇄는 브라우저 인쇄(A4 세로)
+   ========================================================= */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// 처음 수준은 게임의 선생님 설정을 따름
+let savedLevel = 1;
+try { savedLevel = (JSON.parse(localStorage.getItem('tidy-house-settings')) || {}).level === 2 ? 2 : 1; } catch (e) {}
+const WS = { kind: 'cut', topic: 'size', level: savedLevel };
+// 주소로도 고를 수 있음: worksheet.html?kind=circle&topic=all&level=2
+const Q = new URLSearchParams(location.search);
+if (['cut', 'circle'].includes(Q.get('kind'))) WS.kind = Q.get('kind');
+if (['size', 'color', 'shape', 'pattern', 'all'].includes(Q.get('topic'))) WS.topic = Q.get('topic');
+if (['1', '2'].includes(Q.get('level'))) WS.level = +Q.get('level');
+
+// 받침에 따라 '로/으로'
+const ro = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 && c % 28 !== 8 ? '으로' : '로'); };
+const pic = (k, fb) => art(k, `<span class="ws-emo">${fb}</span>`);
+
+/* ---------- 주제별: 나눌 칸(cats)과 물건(items) ---------- */
+const TOPICS = {
+  size: {
+    name: '빨래', what: '크기', unit: '옷',
+    build(L) {
+      const cats = [
+        { id: 'big', label: '큰 옷', ask: '큰 옷', look: pic('closet_big', '🚪') },
+        { id: 'small', label: '작은 옷', ask: '작은 옷', look: pic('closet_small', '🚪'), lookSmall: true },
+      ];
+      const items = L.clothes.flatMap(t => {
+        const c = CLOTHES.find(x => x.type === t);
+        return [
+          { cat: 'big', html: pic(c.art, c.emoji), scale: 1, name: '큰 ' + c.name },
+          { cat: 'small', html: pic(c.art, c.emoji), scale: .55, name: '작은 ' + c.name },
+        ];
+      });
+      return { cats, items };
+    },
+  },
+  color: {
+    name: '과일', what: '색깔', unit: '과일',
+    build(L) {
+      const word = { red: '빨간색', yellow: '노란색', green: '초록색' };
+      const cats = L.colors.map(c => ({ id: c, label: word[c], ask: word[c] + ' 과일', look: `<span class="ws-dot" style="background:${COLOR_BINS[c].color}"></span>` }));
+      const items = L.colors.flatMap(c => {
+        const list = FRUITS[c].filter((f, i, a) => a.findIndex(x => x.art === f.art) === i);
+        while (list.length < 3) list.push(list[list.length % list.length]);
+        return list.slice(0, 3).map(f => ({ cat: c, html: pic(f.art, f.emoji), name: f.name }));
+      });
+      return { cats, items };
+    },
+  },
+  shape: {
+    name: '블럭', what: '모양', unit: '블럭',
+    build(L) {
+      const word = { circle: '동그라미', square: '네모', triangle: '세모' };
+      const cats = L.shapes.map(s => ({ id: s, label: word[s], ask: word[s] + ' 블럭', look: shapeSVG(s, '#ffffff', { stroke: '#333', sw: 7, noShine: true }) }));
+      const items = L.shapes.flatMap((s, si) => [0, 1, 2].map(i =>
+        ({ cat: s, html: shapeSVG(s, BLOCK_COLORS[(i + si * 2) % BLOCK_COLORS.length]), name: word[s] })));
+      return { cats, items };
+    },
+  },
+  pattern: {
+    name: '선물', what: '무늬', unit: '선물',
+    build(L) {
+      const cats = L.patterns.map(p => ({ id: p, label: PATTERN_BINS[p].label, ask: PATTERN_BINS[p].label + ' 선물', look: patternSwatch(p) }));
+      const items = L.patterns.flatMap(p => GIFT_COLORS.map(c => ({ cat: p, html: giftSVG(p, c), name: PATTERN_BINS[p].label })));
+      return { cats, items };
+    },
+  },
+};
+
+/* ---------- 공통 머리 ---------- */
+const head = (title, steps) => `
+  <div class="ws-head">
+    <div class="ws-title"><span class="ws-logo">우리 집 정리 대장</span><h2>${title}</h2></div>
+    <div class="ws-who"><span>이름</span><i></i><span>날짜</span><i class="short"></i></div>
+  </div>
+  <ol class="ws-steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>`;
+
+/* ---------- 오려 붙이기 ---------- */
+function cutPage(key) {
+  const T = TOPICS[key], L = LEVELS[WS.level];
+  const { cats, items } = T.build(L);
+  return `<section class="ws-page cut n${cats.length}">
+    ${head(`${T.name} 정리하기 · ${ro(T.what)} 나눠요`, ['아래 그림을 <b>점선</b>을 따라 오려요. ✂️', `같은 ${T.what}끼리 알맞은 칸에 붙여요.`])}
+    <div class="ws-boxes">
+      ${cats.map(c => `<div class="ws-box">
+        <div class="ws-box-head"><span class="ws-look ${c.lookSmall ? 'small' : ''}">${c.look}</span><b>${c.label}</b></div>
+        <div class="ws-box-body"></div></div>`).join('')}
+    </div>
+    <div class="ws-cut-title">✂️ 오려요</div>
+    <div class="ws-cards ${items.length > 6 ? 'c5' : 'c4'}">${shuffle(items).map(it =>
+      `<div class="ws-card"><span class="ws-art" style="--s:${it.scale || 1}">${it.html}</span></div>`).join('')}</div>
+  </section>`;
+}
+
+/* ---------- 알맞은 것 찾아 ○하기 ---------- */
+function circlePage(key) {
+  const T = TOPICS[key], L = LEVELS[WS.level];
+  const { cats, items } = T.build(L);
+  const per = 6;
+  const rows = cats.map(c => {
+    const right = shuffle(items.filter(it => it.cat === c.id)).slice(0, 3);
+    const wrong = shuffle(items.filter(it => it.cat !== c.id)).slice(0, per - right.length);
+    return { c, list: shuffle([...right, ...wrong]) };
+  });
+  return `<section class="ws-page circle n${cats.length}">
+    ${head(`${T.name} 찾기 · 알맞은 것에 ○하기`, ['문제를 읽어요.', `알맞은 그림을 모두 찾아 <b>○</b> 해요.`])}
+    ${rows.map((r, i) => `<div class="ws-row">
+      <div class="ws-q"><span class="ws-num">${i + 1}</span><span class="ws-look ${r.c.lookSmall ? 'small' : ''}">${r.c.look}</span>
+        <b>${r.c.ask}</b>에 ○ 하세요.</div>
+      <div class="ws-row-items">${r.list.map(it =>
+        `<div class="ws-cell"><span class="ws-art" style="--s:${it.scale || 1}">${it.html}</span></div>`).join('')}</div>
+    </div>`).join('')}
+  </section>`;
+}
+
+/* ---------- 그리기 ---------- */
+function render() {
+  const keys = WS.topic === 'all' ? Object.keys(TOPICS) : [WS.topic];
+  $('#pages').innerHTML = keys.map(k => WS.kind === 'cut' ? cutPage(k) : circlePage(k)).join('');
+  $$('.ws-bar [data-k]').forEach(b => {
+    const on = String(WS[b.dataset.k]) === b.dataset.v;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on);
+    b.setAttribute('role', 'radio');
+  });
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  await preloadArt();
+  $$('.ws-bar [data-k]').forEach(b => b.onclick = () => {
+    WS[b.dataset.k] = b.dataset.k === 'level' ? +b.dataset.v : b.dataset.v;
+    render();
+  });
+  $('#ws-shuffle').onclick = render;
+  $('#ws-print').onclick = () => window.print();
+  render();
+});
