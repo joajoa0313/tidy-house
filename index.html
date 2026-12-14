@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>우리 집 정리 대장</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="loading" class="screen active"><p>그림을 불러오는 중…</p></div>
+
+    <!-- 1. 시작 화면 -->
+    <section id="title" class="screen">
+      <div class="title-box">
+        <div class="logo"><span class="logo-house">🏠</span><h1>우리 집<br><b>정리 대장</b></h1></div>
+        <p class="title-sub">같은 것끼리 모아서 집을 깨끗하게 정리해요!</p>
+        <button id="btn-start" class="btn btn-main btn-big">시작하기 ▶</button>
+      </div>
+      <div id="title-hero" class="title-hero"></div>
+    </section>
+
+    <!-- 2. 이름 쓰기 -->
+    <section id="name-screen" class="screen">
+      <div class="card">
+        <h2>✏️ 이름을 써 주세요</h2>
+        <p class="note">진짜 이름 말고 <b>별명</b>을 써요. (예: 토끼, 하늘, 콩이)</p>
+        <input id="name-input" maxlength="8" autocomplete="off" placeholder="별명">
+        <p id="name-warn" class="warn"></p>
+        <button id="btn-name" class="btn btn-main btn-big">다음 ▶</button>
+      </div>
+    </section>
+
+    <!-- 3. 캐릭터 만들기 -->
+    <section id="maker-screen" class="screen">
+      <div class="maker">
+        <div class="maker-left">
+          <div id="maker-preview" class="maker-preview"></div>
+          <div id="maker-name" class="nametag big"></div>
+        </div>
+        <div class="maker-right">
+          <h2>🎨 내 캐릭터 만들기</h2>
+          <div class="opt-row"><span class="opt-title">머리 모양</span><div id="opt-hair" class="opts"></div></div>
+          <div class="opt-row"><span class="opt-title">머리 색</span><div id="opt-hairColor" class="opts"></div></div>
+          <div class="opt-row"><span class="opt-title">피부 색</span><div id="opt-skin" class="opts"></div></div>
+          <div class="opt-row"><span class="opt-title">옷 색</span><div id="opt-shirt" class="opts"></div></div>
+          <div class="opt-row" id="preset-row" hidden><span class="opt-title">그림 캐릭터</span><div id="opt-preset" class="opts"></div></div>
+          <div class="row-btns">
+            <button id="btn-maker-back" class="btn">◀ 이름 바꾸기</button>
+            <button id="btn-maker" class="btn btn-main">다 만들었어요 ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 수준 고르기 -->
+    <section id="level-screen" class="screen">
+      <h2 class="level-title">어떤 수준으로 정리할까요?</h2>
+      <div class="levels">
+        <button class="level-card" data-level="1">
+          <span class="lv-badge">1수준</span>
+          <span class="lv-desc">두 가지로 나누어요</span>
+          <ul>
+            <li>👕 빨래: 큰 옷 / 작은 옷</li>
+            <li>🍎 과일: 빨강 / 노랑</li>
+            <li>🧩 블럭: 동그라미 / 네모</li>
+            <li>🎁 선물: 무늬 2가지</li>
+          </ul>
+        </button>
+        <button class="level-card lv2" data-level="2">
+          <span class="lv-badge">2수준</span>
+          <span class="lv-desc">세 가지로 나누어요</span>
+          <ul>
+            <li>👕 빨래: 큰 옷 / 작은 옷 <small>(옷이 더 많아요)</small></li>
+            <li>🍎 과일: 빨강 / 노랑 / 초록</li>
+            <li>🧩 블럭: 동그라미 / 네모 / 세모</li>
+            <li>🎁 선물: 무늬 3가지</li>
+          </ul>
+        </button>
+      </div>
+      <button id="btn-level-back" class="btn">◀ 캐릭터 바꾸기</button>
+    </section>
+
+    <!-- 5. 게임 (집 안) -->
+    <section id="game" class="screen">
+      <div class="hud">
+        <div class="hud-me">
+          <span id="hud-face" class="hud-face"></span>
+          <span id="hud-name" class="hud-name"></span>
+          <span id="hud-stickers" class="hud-stickers"></span>
+        </div>
+        <div id="hud-place" class="hud-place"></div>
+        <div class="hud-right">
+          <span id="hud-level" class="hud-level"></span>
+          <button id="btn-sound" class="hud-btn" aria-label="소리 켜기/끄기">🔊</button>
+          <button id="btn-home" class="hud-btn" aria-label="처음으로">🏠</button>
+        </div>
+      </div>
+      <div id="view" class="view"></div>
+      <div id="dialog" class="dialog">
+        <div class="dlg-face"></div>
+        <div class="dlg-main"><div class="dlg-name"></div><div class="dlg-text"></div></div>
+        <div class="dlg-next">▶</div>
+      </div>
+    </section>
+
+    <!-- 6. 선물 열기 (보상) -->
+    <section id="reward" class="screen"></section>
+
+    <div id="fade"></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/sort.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
