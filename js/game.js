@@ -51,13 +51,46 @@ function showScreen(id) {
   speechSynthesis?.cancel();
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   $('#btn-teacher').hidden = id !== 'title';
+  if (id === 'title') BGM.play(); else BGM.stop();
   const first = { 'name-screen': '#name-h', 'maker-screen': '#maker-h', 'teacher-screen': '#teacher-h' }[id];
   if (first) { const h = $(first); h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 
 /* ---------- 소리 ---------- */
-// 효과음
-function setSound(on) { GAME.sound = on; }
+// 효과음·음악 (같은 스위치)
+function setSound(on) {
+  GAME.sound = on;
+  if (!on) BGM.pause(); else BGM.resume();
+}
+
+// 시작 화면 음악: audio/title.mp3 를 작게 반복. 화면을 떠나면 천천히 꺼짐
+// 브라우저는 사람이 한 번 누르기 전에는 소리를 못 내게 해서, 첫 누르기 때 시작됨
+const BGM = (() => {
+  const a = new Audio('audio/title.mp3');
+  a.loop = true; a.volume = 0; a.preload = 'auto';
+  const MAX = 0.35;
+  let want = false, timer;
+  const fade = (to, done) => {
+    clearInterval(timer);
+    timer = setInterval(() => {
+      const d = to - a.volume;
+      if (Math.abs(d) <= 0.04) { a.volume = to; clearInterval(timer); if (done) done(); }
+      else a.volume = Math.min(1, Math.max(0, a.volume + Math.sign(d) * 0.04));
+    }, 50);
+  };
+  const tryPlay = () => {
+    if (!want || !GAME.sound || !a.paused) return;
+    a.play().then(() => fade(MAX)).catch(() => {});
+  };
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, tryPlay));
+  return {
+    play() { want = true; tryPlay(); },
+    stop() { want = false; fade(0, () => { if (!want) a.pause(); }); },
+    pause() { clearInterval(timer); a.pause(); a.volume = 0; },
+    resume: tryPlay,
+    el: a,
+  };
+})();
 // 읽어 주기 (목소리)
 function setVoice(on) {
   GAME.voice = on;
