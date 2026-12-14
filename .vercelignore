@@ -1,0 +1,5 @@
+# 배포에 필요 없는 원본·압축 파일
+images.zip
+dressup_45.zip
+images_src/
+docs/
