@@ -350,13 +350,18 @@ const TASK_SCENE = { laundry: 'room', fruits: 'kitchen', blocks: 'playroom' };
 function buildTask(key) {
   const L = LEVELS[GAME.level];
   if (key === 'laundry') {
+    // 같은 종류 옷(큰 것·작은 것)을 나란히 놓아 크기를 비교할 수 있게 함
+    // 종류 순서와 짝 안의 큰/작은 순서는 매번 섞음
     const items = [];
-    L.clothes.forEach(t => {
+    shuffle(L.clothes).forEach(t => {
       const c = CLOTHES.find(x => x.type === t);
       const pic = art(c.art, emo(c.emoji));
       const folded = art(c.art + '_folded', pic);
-      items.push({ id: t + '-big', name: '큰 ' + c.name, bin: 'big', html: pic, miniHTML: folded, scale: 1 });
-      items.push({ id: t + '-small', name: '작은 ' + c.name, bin: 'small', html: pic, miniHTML: folded, scale: 0.58 });
+      const pair = [
+        { id: t + '-big', name: '큰 ' + c.name, bin: 'big', html: pic, miniHTML: folded, scale: 1, group: t },
+        { id: t + '-small', name: '작은 ' + c.name, bin: 'small', html: pic, miniHTML: folded, scale: 0.58, group: t },
+      ];
+      items.push(...(Math.random() < .5 ? pair : pair.reverse()));
     });
     return {
       kind: 'closet', motion: 'fold',
@@ -369,7 +374,7 @@ function buildTask(key) {
         { id: 'big', label: '큰 옷장 (아빠)', cls: 'big', look: art('closet_big', '<span class="closet-fb big"><span class="rod"></span></span>', 'bin-img') },
         { id: 'small', label: '작은 옷장 (나)', cls: 'small', look: art('closet_small', '<span class="closet-fb small"><span class="rod"></span></span>', 'bin-img') },
       ],
-      items: shuffle(items), placed: {},
+      items, placed: {},
     };
   }
   if (key === 'fruits') {

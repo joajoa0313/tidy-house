@@ -601,3 +601,8 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
   position: absolute; top: 18%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-weight: 700;
   font-size: 1.25em; padding: .1em .6em; border-radius: 1em; background: rgba(255,254,250,.92); border: .1em solid var(--line);
 }
+
+/* 빨래: 같은 종류 옷 짝끼리 붙이고 짝 사이는 넓게 */
+.tray .item[data-group] { margin-left: -.6em; }
+.tray .item[data-group]:first-child { margin-left: 0; }
+.tray .item.grp-start { margin-left: 1.6em; }

@@ -81,12 +81,14 @@ function openSort(task) {
       const b = document.createElement('button');
       b.className = 'item';
       b.dataset.id = it.id;
+      if (it.group) b.dataset.group = it.group;
       b.setAttribute('role', 'listitem');
       b.setAttribute('aria-label', it.name);
       b.setAttribute('aria-pressed', 'false');
       b.innerHTML = `<span class="item-art" style="--s:${it.scale || 1}">${it.html}</span><span class="item-sel" aria-hidden="true">✓ 골랐어요</span>`;
       tray.appendChild(b);
     });
+    markGroups();
     updateCounts();
     say(task.pickFirst, '', false);
     speak(task.say || `${task.hint}`);
@@ -166,6 +168,7 @@ function openSort(task) {
       mini.style.visibility = '';
       mini.classList.add('pop');
       itemEl.classList.add('gone');
+      markGroups();
       setTimeout(() => { itemEl.remove(); updateArrows(); }, 300);
       updateCounts();
       bEl.classList.remove('hint');
@@ -368,3 +371,9 @@ const SFX = (() => {
     open:  () => [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.12, 'triangle', i * 0.05)),
   };
 })();
+
+// 같은 종류끼리 묶어 보이기: 짝의 첫 물건 앞에 넓은 틈 (빨래)
+function markGroups() {
+  const items = $$('.tray .item:not(.gone)');
+  items.forEach((b, i) => b.classList.toggle('grp-start', !!b.dataset.group && i > 0 && items[i - 1].dataset.group !== b.dataset.group));
+}
