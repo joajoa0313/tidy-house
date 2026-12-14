@@ -73,7 +73,7 @@ button:disabled { cursor: default; }
 .logo { width: 100%; text-align: center; }
 .logo .logo-text { font-size: 3.2em; color: var(--ink); }
 .logo-img { width: 100%; height: auto; display: block; filter: drop-shadow(0 .2em .3em rgba(73,53,45,.15)); }
-.title-hero { position: absolute; left: 63%; bottom: 3%; height: 44%; aspect-ratio: 440 / 807; animation: bob 1.8s ease-in-out infinite; }
+.title-hero { position: absolute; left: 58%; bottom: 3%; height: 50%; aspect-ratio: 440 / 807; animation: bob 1.8s ease-in-out infinite; }
 .title-hero svg, .title-hero img { height: 100%; width: 100%; object-fit: contain; }
 
 /* ---------- 3. 이름 쓰기 ---------- */
