@@ -12,14 +12,14 @@ const GAME = {
   hero: { preset: 'char_1', hair: 'short', hairColor: MAKER.hairColor[0][0], skin: MAKER.skin[0][0], shirt: MAKER.shirt[4][0] },
 };
 
-// 진행 상황만 처음으로 (별명·캐릭터·수준은 그대로)
+// 진행 상황만 처음으로 (이름·캐릭터·수준은 그대로)
 function resetProgress() {
   Object.assign(GAME, {
     stickers: 0, stickerFrom: {}, done: {}, met: {}, tasks: {}, giftSorted: false, treasures: [],
     scene: null, pos: { x: 50, y: 85 }, busy: false, guide: null, walkToken: 0,
   });
 }
-// 모두 처음으로 (별명·캐릭터·수준까지)
+// 모두 처음으로 (이름·캐릭터·수준까지)
 function resetAll() {
   resetProgress();
   GAME.name = '';
@@ -98,7 +98,7 @@ function askBox(text, yes = '네', no = '아니요') {
 }
 
 /* =========================================================
-   1. 시작 화면 → 별명 → 캐릭터 → 수준
+   1. 시작 화면 → 캐릭터 선택하기 → 이름 쓰기 → 수준
    ========================================================= */
 function setupStart() {
   if (hasArt('title_bg')) $('#title').style.backgroundImage = `url(${IMG_OK.title_bg})`;
@@ -107,45 +107,47 @@ function setupStart() {
     : personSVG({ hair: 'pigtail', hairColor: '#6b4226', skin: '#ffe0c4', shirt: '#ffa94d', pants: '#5c6b8a' });
 
   $('#btn-start').onclick = () => {
-    showScreen('name-screen');
-    renderNicks();
-    speak('어떤 별명으로 불러 줄까? 진짜 이름 말고 별명을 써요.');
+    renderMaker();
+    showScreen('maker-screen');
+    speak('캐릭터 선택하기. 마음에 드는 친구를 골라요.');
   };
 
   // 다시 듣기 버튼
   $$('.listen-btn').forEach(b => b.onclick = () => speak(b.dataset.say));
 
-  // ----- 별명 -----
+  // ----- 이름 쓰기 -----
   const input = $('#name-input');
-  const goMaker = () => {
+  const goLevel = () => {
     const v = input.value.replace(/\s+/g, ' ').trim();
     if (!v) {
       shake(input);
-      $('#name-warn').textContent = '별명을 쓰거나 그림을 눌러 주세요!';
-      speak('별명을 쓰거나 그림을 눌러 주세요!');
+      $('#name-warn').textContent = '이름을 써 주세요!';
+      speak('이름을 써 주세요!');
       return;
     }
     GAME.name = v;
     input.blur();
-    renderMaker();
-    showScreen('maker-screen');
-    speak('나는 누구로 할까? 마음에 드는 친구를 골라요.');
+    showScreen('level-screen');
+    renderLevels();
+    speak('몇 가지로 나눠 볼까? 카드를 고르고 게임 시작을 눌러요.');
   };
-  $('#btn-name').onclick = goMaker;
-  $('#btn-name-back').onclick = () => showScreen('title');
+  $('#btn-name').onclick = goLevel;
+  $('#btn-name-back').onclick = () => { renderMaker(); showScreen('maker-screen'); };
   // 한글 조합 중 Enter 는 무시 (글자가 두 번 들어가지 않게)
-  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); goMaker(); } });
-  input.addEventListener('input', () => { $('#name-warn').textContent = ''; renderNicks(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); goLevel(); } });
+  input.addEventListener('input', () => { $('#name-warn').textContent = ''; });
   // 화면 키보드가 올라오면 입력칸이 보이게
   input.addEventListener('focus', () => setTimeout(() => input.scrollIntoView({ block: 'center' }), 300));
 
   // ----- 캐릭터 -----
   $('#btn-maker').onclick = () => {
-    showScreen('level-screen');
-    renderLevels();
-    speak('몇 가지로 나눠 볼까? 카드를 고르고 게임 시작을 눌러요.');
+    $('#name-preview').innerHTML = heroHTML(GAME.hero);
+    $('#name-warn').textContent = '';
+    showScreen('name-screen');
+    speak('이름 쓰기. 게임에서 불릴 이름을 써요.');
+    setTimeout(() => input.focus({ preventScroll: true }), 350);
   };
-  $('#btn-maker-back').onclick = () => showScreen('name-screen');
+  $('#btn-maker-back').onclick = () => showScreen('title');
   $('#btn-custom').onclick = () => {
     const h = GAME.hero;
     if (h.preset) { h.lastPreset = h.preset; h.preset = null; }
@@ -173,33 +175,17 @@ function setupStart() {
   };
   $('#btn-motion').onclick = () => { document.body.classList.toggle('reduce-motion'); syncMotion(); };
   syncMotion();
-  $('#btn-level-back').onclick = () => showScreen('maker-screen');
-}
-
-function renderNicks() {
-  const cur = $('#name-input').value.trim();
-  $('#nick-picks').innerHTML = NICKS.map(n => `
-    <button class="nick ${cur === n.name ? 'on' : ''}" data-v="${n.name}" aria-pressed="${cur === n.name}">
-      <span class="nick-pic">${n.art ? art(n.art, emo(n.emoji)) : emo(n.emoji)}</span><span class="nick-name">${n.name}</span>
-      <span class="sel-mark" aria-hidden="true">✓</span></button>`).join('');
-  $$('#nick-picks .nick').forEach(b => b.onclick = () => {
-    $('#name-input').value = b.dataset.v;
-    $('#name-warn').textContent = '';
-    SFX.pick();
-    speak(b.dataset.v);
-    renderNicks();
-  });
+  $('#btn-level-back').onclick = () => showScreen('name-screen');
 }
 
 function renderMaker() {
   const h = GAME.hero;
   const custom = !h.preset;
   $('#maker-preview').innerHTML = heroHTML(h);
-  $('#maker-name').textContent = GAME.name;
   $('#preset-pane').hidden = custom;
   $('#custom-pane').hidden = !custom;
   $('#btn-custom').textContent = custom ? '그림 친구 고르기' : '더 꾸밀래요';
-  $('#maker-h').textContent = custom ? '내 캐릭터 꾸미기' : '나는 누구로 할까?';
+  $('#maker-h').textContent = custom ? '내 캐릭터 꾸미기' : '캐릭터 선택하기';
 
   // 그림 캐릭터 6명 (3열 2행)
   const presets = CHAR_PRESETS.filter(hasArt);
@@ -805,9 +791,9 @@ function finale() {
         </div>
       </div>
       <div class="fin-btns">
-        <button class="btn btn-main" id="fin-again">한 번 더<small>별명·캐릭터 그대로, ${LEVELS[GAME.level].label}</small></button>
+        <button class="btn btn-main" id="fin-again">한 번 더<small>이름·캐릭터 그대로, ${LEVELS[GAME.level].label}</small></button>
         <button class="btn btn-soft" id="fin-other">${LEVELS[other].label} 해 보기<small>${LEVELS[other].desc}</small></button>
-        <button class="btn" id="fin-home">처음으로<small>별명부터 새로</small></button>
+        <button class="btn" id="fin-home">처음으로<small>캐릭터부터 새로</small></button>
       </div>
     </div>`;
   fin.classList.remove('hidden');

@@ -27,37 +27,16 @@
       <div id="title-hero" class="title-hero" aria-hidden="true"></div>
     </section>
 
-    <!-- 2. 별명 쓰기 -->
-    <section id="name-screen" class="screen" aria-labelledby="name-h">
-      <div class="card name-card">
-        <div class="card-head">
-          <h2 id="name-h">어떤 별명으로 불러 줄까?</h2>
-          <button class="round-btn listen-btn" data-say="어떤 별명으로 불러 줄까? 진짜 이름 말고 별명을 써요. 아래 그림을 눌러도 돼요." aria-label="다시 듣기">
-            <span class="rb-ico" aria-hidden="true">🔈</span><span class="rb-txt">다시 듣기</span></button>
-        </div>
-        <p class="note">진짜 이름 말고 <b>별명</b>을 써요.</p>
-        <div id="nick-picks" class="nick-picks" role="group" aria-label="그림으로 별명 고르기"></div>
-        <label class="name-label" for="name-input">직접 쓰기</label>
-        <input id="name-input" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="별명을 써요">
-        <p id="name-warn" class="warn" aria-live="polite"></p>
-        <div class="row-btns center">
-          <button id="btn-name-back" class="btn"><span aria-hidden="true">◀</span> 뒤로</button>
-          <button id="btn-name" class="btn btn-main">다음 <span aria-hidden="true">▶</span></button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. 캐릭터 고르기 -->
+    <!-- 2. 캐릭터 선택하기 -->
     <section id="maker-screen" class="screen" aria-labelledby="maker-h">
       <div class="maker">
         <div class="maker-left">
           <div id="maker-preview" class="maker-preview"></div>
-          <div id="maker-name" class="nametag big"></div>
-        </div>
+                  </div>
         <div class="maker-right">
           <div class="card-head">
-            <h2 id="maker-h">나는 누구로 할까?</h2>
-            <button class="round-btn listen-btn" data-say="마음에 드는 친구를 골라요. 다 골랐으면 이대로 할래요를 눌러요." aria-label="다시 듣기">
+            <h2 id="maker-h">캐릭터 선택하기</h2>
+            <button class="round-btn listen-btn" data-say="캐릭터 선택하기. 마음에 드는 친구를 골라요. 다 골랐으면 이대로 할래요를 눌러요." aria-label="다시 듣기">
               <span class="rb-ico" aria-hidden="true">🔈</span><span class="rb-txt">다시 듣기</span></button>
           </div>
 
@@ -76,9 +55,30 @@
           </div>
 
           <div class="row-btns">
-            <button id="btn-maker-back" class="btn"><span aria-hidden="true">◀</span> 별명 바꾸기</button>
+            <button id="btn-maker-back" class="btn"><span aria-hidden="true">◀</span> 처음 화면</button>
             <button id="btn-custom" class="btn btn-soft">더 꾸밀래요</button>
             <button id="btn-maker" class="btn btn-main">이대로 할래요 <span aria-hidden="true">▶</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 이름 쓰기 -->
+    <section id="name-screen" class="screen" aria-labelledby="name-h">
+      <div class="name-wrap">
+        <div id="name-preview" class="name-preview" aria-hidden="true"></div>
+        <div class="card name-card">
+          <div class="card-head">
+            <h2 id="name-h">이름 쓰기</h2>
+            <button class="round-btn listen-btn" data-say="이름 쓰기. 게임에서 불릴 이름을 써요. 다 썼으면 다음을 눌러요." aria-label="다시 듣기">
+              <span class="rb-ico" aria-hidden="true">🔈</span><span class="rb-txt">다시 듣기</span></button>
+          </div>
+          <p class="note">게임에서 불릴 이름을 써요.</p>
+          <input id="name-input" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="이름을 써요" aria-label="이름">
+          <p id="name-warn" class="warn" aria-live="polite"></p>
+          <div class="row-btns center">
+            <button id="btn-name-back" class="btn"><span aria-hidden="true">◀</span> 캐릭터 바꾸기</button>
+            <button id="btn-name" class="btn btn-main">다음 <span aria-hidden="true">▶</span></button>
           </div>
         </div>
       </div>
@@ -107,7 +107,7 @@
       </div>
       <button id="btn-motion" class="motion-toggle" aria-pressed="false">움직임 줄이기 <b>꺼짐</b></button>
       <div class="row-btns center">
-        <button id="btn-level-back" class="btn"><span aria-hidden="true">◀</span> 캐릭터 바꾸기</button>
+        <button id="btn-level-back" class="btn"><span aria-hidden="true">◀</span> 이름 바꾸기</button>
         <button id="btn-level-go" class="btn btn-main" disabled>게임 시작 <span aria-hidden="true">▶</span></button>
       </div>
     </section>

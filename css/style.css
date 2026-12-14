@@ -76,26 +76,19 @@ button:disabled { cursor: default; }
 .title-hero { position: absolute; left: 63%; bottom: 3%; height: 44%; aspect-ratio: 440 / 807; animation: bob 1.8s ease-in-out infinite; }
 .title-hero svg, .title-hero img { height: 100%; width: 100%; object-fit: contain; }
 
-/* ---------- 2. 별명 ---------- */
+/* ---------- 3. 이름 쓰기 ---------- */
 #name-screen { background: var(--cream); }
 #name-screen.active { display: flex; align-items: center; justify-content: center; }
+.name-wrap { display: flex; align-items: center; gap: 3em; }
+.name-preview { height: 30em; aspect-ratio: 440 / 807; display: flex; align-items: flex-end; justify-content: center; animation: bob 1.8s ease-in-out infinite; }
+.name-preview svg, .name-preview img { height: 100%; width: auto; }
 .card {
   background: var(--card); border-radius: 1.8em; padding: 1.6em 3em; text-align: center;
   box-shadow: 0 .5em 1.6em rgba(73,53,45,.12); border: .2em solid var(--line);
 }
-.name-card { width: 50em; display: flex; flex-direction: column; align-items: center; }
-.note { font-size: 1.7em; margin: .3em 0 .6em; }
+.name-card { width: 42em; display: flex; flex-direction: column; align-items: center; }
+.note { font-size: 1.7em; margin: .3em 0 .8em; }
 .note.small { font-size: 1.5em; margin: 0 0 .4em; text-align: left; }
-.nick-picks { display: flex; gap: 1.4em; justify-content: center; }
-.nick {
-  position: relative; width: 9.5em; height: 9em; border-radius: 1.4em; background: #fff;
-  border: .2em solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2em;
-}
-.nick-pic { width: 5em; height: 5em; display: flex; align-items: center; justify-content: center; }
-.nick-pic .art-img { width: 100%; height: 100%; object-fit: contain; }
-.nick-pic .emo { font-size: 4em; line-height: 1; }
-.nick-name { font-size: 1.7em; }
-.name-label { font-size: 1.4em; margin-top: .8em; opacity: .8; }
 #name-input {
   font: inherit; font-size: 2.4em; text-align: center; width: 10em; padding: .2em .4em; margin-top: .1em;
   border-radius: .5em; border: .12em solid var(--line); outline: none; background: #fff; color: var(--ink);
@@ -111,7 +104,7 @@ button:disabled { cursor: default; }
   border: .15em solid #fff; box-shadow: 0 .1em .3em rgba(0,0,0,.25);
 }
 .on > .sel-mark { display: flex; }
-.nick.on, .preset.on, .opt.on { border-color: var(--sel); border-width: .3em; box-shadow: 0 0 0 .2em var(--soft); }
+.preset.on, .opt.on { border-color: var(--sel); border-width: .3em; box-shadow: 0 0 0 .2em var(--soft); }
 
 /* ---------- 3. 캐릭터 ---------- */
 #maker-screen { background: var(--cream); }

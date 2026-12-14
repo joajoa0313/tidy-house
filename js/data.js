@@ -105,9 +105,3 @@ const MAKER = {
   skin:      [ ['#ffe0c4', '밝은 피부'], ['#f3c9a0', '살구색 피부'], ['#d9a074', '갈색 피부'], ['#a8714a', '진한 갈색 피부'] ],
   shirt:     [ ['#ff6b6b', '빨간 옷'], ['#ffa94d', '주황 옷'], ['#ffd43b', '노란 옷'], ['#51cf66', '초록 옷'], ['#4dabf7', '파란 옷'], ['#b197fc', '보라 옷'] ],
 };
-// 별명 그림 버튼
-const NICKS = [
-  { name: '토끼',   emoji: '🐰' },
-  { name: '곰돌이', emoji: '🧸', art: 'reward_bear' },
-  { name: '별이',   emoji: '⭐', art: 'sticker' },
-];
