@@ -1,5 +1,5 @@
 /* =========================================================
-   활동지 만들기: 오려 붙이기 / 알맞은 것 찾아 ○하기
+   활동지 만들기: 오려 붙이기 (같은 것끼리 나눠 붙이기)
    - 게임과 같은 물건·그림·분류 기준(수준)을 씀
    - 인쇄는 브라우저 인쇄(A4 세로)
    ========================================================= */
@@ -11,10 +11,9 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 // 처음 수준은 게임의 선생님 설정을 따름
 let savedLevel = 1;
 try { savedLevel = (JSON.parse(localStorage.getItem('tidy-house-settings')) || {}).level === 2 ? 2 : 1; } catch (e) {}
-const WS = { kind: 'cut', topic: 'size', level: savedLevel };
-// 주소로도 고를 수 있음: worksheet.html?kind=circle&topic=all&level=2
+const WS = { topic: 'size', level: savedLevel };
+// 주소로도 고를 수 있음: worksheet.html?topic=all&level=2
 const Q = new URLSearchParams(location.search);
-if (['cut', 'circle'].includes(Q.get('kind'))) WS.kind = Q.get('kind');
 if (['size', 'color', 'shape', 'pattern', 'all'].includes(Q.get('topic'))) WS.topic = Q.get('topic');
 if (['1', '2'].includes(Q.get('level'))) WS.level = +Q.get('level');
 
@@ -99,31 +98,10 @@ function cutPage(key) {
   </section>`;
 }
 
-/* ---------- 알맞은 것 찾아 ○하기 ---------- */
-function circlePage(key) {
-  const T = TOPICS[key], L = LEVELS[WS.level];
-  const { cats, items } = T.build(L);
-  const per = 6;
-  const rows = cats.map(c => {
-    const right = shuffle(items.filter(it => it.cat === c.id)).slice(0, 3);
-    const wrong = shuffle(items.filter(it => it.cat !== c.id)).slice(0, per - right.length);
-    return { c, list: shuffle([...right, ...wrong]) };
-  });
-  return `<section class="ws-page circle n${cats.length}">
-    ${head(`${T.name} 찾기 · 알맞은 것에 ○하기`, ['문제를 읽어요.', `알맞은 그림을 모두 찾아 <b>○</b> 해요.`])}
-    ${rows.map((r, i) => `<div class="ws-row">
-      <div class="ws-q"><span class="ws-num">${i + 1}</span><span class="ws-look ${r.c.lookSmall ? 'small' : ''}">${r.c.look}</span>
-        <b>${r.c.ask}</b>에 ○ 하세요.</div>
-      <div class="ws-row-items">${r.list.map(it =>
-        `<div class="ws-cell"><span class="ws-art" style="--s:${it.scale || 1}">${it.html}</span></div>`).join('')}</div>
-    </div>`).join('')}
-  </section>`;
-}
-
 /* ---------- 그리기 ---------- */
 function render() {
   const keys = WS.topic === 'all' ? Object.keys(TOPICS) : [WS.topic];
-  $('#pages').innerHTML = keys.map(k => WS.kind === 'cut' ? cutPage(k) : circlePage(k)).join('');
+  $('#pages').innerHTML = keys.map(k => cutPage(k)).join('');
   $$('.ws-bar [data-k]').forEach(b => {
     const on = String(WS[b.dataset.k]) === b.dataset.v;
     b.classList.toggle('on', on);

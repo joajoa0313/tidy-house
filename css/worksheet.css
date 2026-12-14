@@ -67,15 +67,6 @@ body {
 .ws-cards { flex: none; display: grid; grid-template-columns: repeat(6, 1fr); border-top: .5mm dashed #777; border-left: .5mm dashed #777; }
 .ws-card { aspect-ratio: 1; border-right: .5mm dashed #777; border-bottom: .5mm dashed #777; display: flex; align-items: center; justify-content: center; }
 
-/* ---------- 알맞은 것 찾아 ○하기 ---------- */
-.circle .ws-row { flex: 1; display: flex; flex-direction: column; border: .6mm solid var(--line); border-radius: 5mm; padding: 3mm 4mm; margin-bottom: 4mm; min-height: 0; }
-.ws-q { display: flex; align-items: center; gap: 3mm; font-size: 6mm; margin-bottom: 2mm; }
-.ws-q b { background: #fff3c4; padding: 0 1.5mm; border-radius: 1.5mm; }
-.ws-num { width: 9mm; height: 9mm; border-radius: 50%; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 5mm; flex: none; }
-.ws-row-items { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 1fr; gap: 3mm; }
-.circle.n2 .ws-row-items { grid-template-columns: repeat(3, 1fr); }
-.ws-cell { min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: 4mm; background: #fffdf8; border: .3mm solid #eee2cf; }
-
 /* ---------- 인쇄 ---------- */
 @page { size: A4 portrait; margin: 0; }
 @media print {
