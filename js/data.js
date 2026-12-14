@@ -99,9 +99,30 @@ const NPCS = {
 
 // ---------- 캐릭터 ----------
 const CHAR_PRESETS = ['char_1', 'char_2', 'char_3', 'char_4', 'char_5', 'char_6'];
-const MAKER = {
-  hair:      [ ['short', '짧은 머리'], ['bob', '단발'], ['pigtail', '양갈래'], ['long', '긴 머리'] ],
-  hairColor: [ ['#2b2b2b', '검은색'], ['#6b4226', '갈색'], ['#c68642', '밝은 갈색'], ['#f2c14e', '노란색'] ],
-  skin:      [ ['#ffe0c4', '밝은 피부'], ['#f3c9a0', '살구색 피부'], ['#d9a074', '갈색 피부'], ['#a8714a', '진한 갈색 피부'] ],
-  shirt:     [ ['#ff6b6b', '빨간 옷'], ['#ffa94d', '주황 옷'], ['#ffd43b', '노란 옷'], ['#51cf66', '초록 옷'], ['#4dabf7', '파란 옷'], ['#b197fc', '보라 옷'] ],
+// ---------- 내가 꾸미기 ----------
+// 그림은 모두 1024×1536 투명 PNG, 같은 자리에 겹쳐 그림 (docs/GPT_꾸미기_그림목록.md)
+// 그림이 아직 없으면 js/avatar.js 의 코드 그림으로 대신 보여 줌
+const LOOK_TABS = [ ['face', '얼굴'], ['hair', '머리'], ['outfit', '옷'], ['pose', '몸짓'], ['shoes', '신발'], ['acc', '액세서리'] ];
+const LOOK = {
+  skin:   [ ['skin1', '밝은 피부', '#ffe0c4'], ['skin2', '살구색 피부', '#f0c096'], ['skin3', '갈색 피부', '#c68b5f'] ],
+  face:   [ ['smile', '방긋'], ['laugh', '활짝'], ['wink', '찡긋'], ['wow', '깜짝'], ['shy', '수줍'] ],
+  hair:   [ ['short', '짧은 머리'], ['curly', '곱슬머리'], ['side', '옆 가르마'], ['bob', '단발'],
+            ['pigtail', '양갈래'], ['ponytail', '묶은 머리'], ['long', '긴 머리'], ['bun', '똥머리'] ],
+  outfit: [ ['tee', '파란 티셔츠'], ['stripe', '줄무늬 티'], ['dress', '노란 원피스'], ['hoodie', '초록 후드티'], ['overall', '멜빵바지'], ['skirt', '분홍 치마'] ],
+  pose:   [ ['stand', '차렷'], ['wave', '손 흔들기'], ['hooray', '만세'], ['hips', '허리에 손'] ],
+  shoes:  [ ['sneakers', '흰 운동화'], ['red', '빨간 운동화'], ['boots', '노란 장화'], ['sandals', '샌들'], ['maryjane', '검은 구두'] ],
+  acc:    [ ['none', '없음'], ['cap', '모자'], ['ribbon', '리본'], ['glasses', '안경'], ['crown', '왕관'], ['flower', '꽃핀'], ['scarf', '목도리'] ],
 };
+const LOOK_DEFAULT = { skin: 'skin1', face: 'smile', hair: 'short', outfit: 'tee', pose: 'stand', shoes: 'sneakers', acc: 'none' };
+// 층별 그림 파일 이름 (아래에서 위로 겹치는 순서)
+const lookLayers = l => [
+  'body_' + l.skin, 'arms_' + l.pose + '_' + l.skin, 'face_' + l.face, 'outfit_' + l.outfit,
+  'shoes_' + l.shoes, 'hair_' + l.hair, l.acc === 'none' ? null : 'acc_' + l.acc,
+].filter(Boolean);
+const LOOK_ART = [
+  ...LOOK.skin.map(([s]) => 'body_' + s),
+  ...LOOK.pose.flatMap(([p]) => LOOK.skin.map(([s]) => 'arms_' + p + '_' + s)),
+  ...['face', 'hair', 'outfit', 'shoes', 'acc'].flatMap(k => LOOK[k].filter(([v]) => v !== 'none').map(([v]) => k + '_' + v)),
+];
+// GPT 그림 자리가 조금 어긋나면 여기서 맞춤: 파일 이름: [오른쪽 px, 아래 px, 크기 배율] (1024×1536 기준)
+const LOOK_FIX = {};

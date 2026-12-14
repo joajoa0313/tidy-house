@@ -9,7 +9,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 
 const GAME = {
   name: '', level: 0, sound: true,
-  hero: { preset: 'char_1', hair: 'short', hairColor: MAKER.hairColor[0][0], skin: MAKER.skin[0][0], shirt: MAKER.shirt[4][0] },
+  hero: { preset: 'char_1', look: { ...LOOK_DEFAULT } },
 };
 
 // 진행 상황만 처음으로 (이름·캐릭터·수준은 그대로)
@@ -24,7 +24,7 @@ function resetAll() {
   resetProgress();
   GAME.name = '';
   GAME.level = 0;
-  GAME.hero = { preset: 'char_1', hair: 'short', hairColor: MAKER.hairColor[0][0], skin: MAKER.skin[0][0], shirt: MAKER.shirt[4][0] };
+  GAME.hero = { preset: 'char_1', look: { ...LOOK_DEFAULT } };
   $('#name-input').value = '';
   $('#name-warn').textContent = '';
 }
@@ -184,8 +184,8 @@ function renderMaker() {
   $('#maker-preview').innerHTML = heroHTML(h);
   $('#preset-pane').hidden = custom;
   $('#custom-pane').hidden = !custom;
-  $('#btn-custom').textContent = custom ? '그림 친구 고르기' : '더 꾸밀래요';
-  $('#maker-h').textContent = custom ? '내 캐릭터 꾸미기' : '캐릭터 선택하기';
+  $('#btn-custom').textContent = custom ? '그림 친구 고르기' : '내가 꾸밀래요';
+  $('#maker-h').textContent = custom ? '내가 꾸미기' : '캐릭터 선택하기';
 
   // 그림 캐릭터 6명 (3열 2행)
   const presets = CHAR_PRESETS.filter(hasArt);
@@ -195,24 +195,40 @@ function renderMaker() {
        ${imgTag(k)}<span class="sel-mark" aria-hidden="true">✓</span></button>`).join('');
   $$('#opt-preset .preset').forEach(b => b.onclick = () => { h.preset = b.dataset.v; SFX.pick(); renderMaker(); $(`#opt-preset [data-v="${b.dataset.v}"]`).focus(); });
 
-  // 더 꾸미기 (기존 기능)
-  const row = (key, items, render) => {
-    const box = $(`#opt-${key}`);
-    box.innerHTML = items.map(render).join('');
-    $$('button', box).forEach(b => b.onclick = () => {
-      h.preset = null;
-      h[key] = b.dataset.v;
-      SFX.pick();
-      renderMaker();
-      $(`#opt-${key} [data-v="${b.dataset.v}"]`).focus();
-    });
-  };
-  const on = (k, v) => h[k] === v;
-  row('hair', MAKER.hair, ([v, label]) =>
-    `<button class="opt ${on('hair', v) ? 'on' : ''}" data-v="${v}" role="radio" aria-checked="${on('hair', v)}">
-       <span class="opt-face">${personSVG({ hair: v, hairColor: h.hairColor, skin: h.skin, shirt: h.shirt })}</span>${label}<span class="sel-mark" aria-hidden="true">✓</span></button>`);
-  ['hairColor', 'skin', 'shirt'].forEach(k => row(k, MAKER[k], ([v, label]) =>
-    `<button class="opt dot ${on(k, v) ? 'on' : ''}" data-v="${v}" style="--c:${v}" role="radio" aria-checked="${on(k, v)}" aria-label="${label}"><span class="sel-mark" aria-hidden="true">✓</span></button>`));
+  // 내가 꾸미기
+  if (custom) renderLook();
+}
+
+// 내가 꾸미기: 탭(얼굴·머리·옷·몸짓·신발·액세서리) + 그림 버튼
+let lookTab = 'face';
+const LOOK_CROP = { face: 'head', hair: 'head', acc: 'head', outfit: 'body', pose: 'body', shoes: 'feet' };
+function renderLook() {
+  const look = GAME.hero.look;
+  $('#look-tabs').innerHTML = LOOK_TABS.map(([k, label]) =>
+    `<button class="look-tab ${k === lookTab ? 'on' : ''}" role="tab" data-tab="${k}" aria-selected="${k === lookTab}">${label}</button>`).join('');
+  $$('#look-tabs .look-tab').forEach(b => b.onclick = () => {
+    lookTab = b.dataset.tab; SFX.pick(); renderLook(); $(`#look-tabs [data-tab="${lookTab}"]`).focus();
+  });
+  // 얼굴 탭은 피부색 + 표정 두 줄
+  const rows = lookTab === 'face' ? [['skin', '피부색'], ['face', '표정']] : [[lookTab, '']];
+  const tabName = LOOK_TABS.find(t => t[0] === lookTab)[1];
+  $('#look-panel').innerHTML = rows.map(([key, title]) => `
+    ${title ? `<p class="look-row-title">${title}</p>` : ''}
+    <div class="look-opts ${rows.length > 1 ? 'two' : ''}" role="radiogroup" aria-label="${title || tabName}">
+      ${LOOK[key].map(([v, label]) => {
+        const on = look[key] === v;
+        return `<button class="look-opt ${on ? 'on' : ''}" data-k="${key}" data-v="${v}" role="radio" aria-checked="${on}">
+          <span class="look-thumb crop-${LOOK_CROP[lookTab]}">${avatarHTML({ ...look, [key]: v })}</span>
+          <span class="look-name">${label}</span><span class="sel-mark" aria-hidden="true">✓</span></button>`;
+      }).join('')}
+    </div>`).join('');
+  $$('#look-panel .look-opt').forEach(b => b.onclick = () => {
+    look[b.dataset.k] = b.dataset.v;
+    SFX.pick();
+    speak(b.querySelector('.look-name').textContent);
+    renderMaker();
+    $(`#look-panel [data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`).focus();
+  });
 }
 
 function renderLevels() {

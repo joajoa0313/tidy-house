@@ -45,18 +45,15 @@
             <div id="opt-preset" class="preset-grid" role="radiogroup" aria-label="캐릭터 고르기"></div>
           </div>
 
-          <!-- 더 꾸미기 (머리 모양·머리색·피부색·옷 색) -->
+          <!-- 내가 꾸미기: 얼굴·머리·옷·몸짓·신발·액세서리 -->
           <div id="custom-pane" hidden>
-            <p class="note small">내 캐릭터를 직접 꾸며요. 그림 캐릭터 대신 이 모습으로 놀아요.</p>
-            <div class="opt-row"><span class="opt-title">머리 모양</span><div id="opt-hair" class="opts" role="radiogroup" aria-label="머리 모양"></div></div>
-            <div class="opt-row"><span class="opt-title">머리 색</span><div id="opt-hairColor" class="opts" role="radiogroup" aria-label="머리 색"></div></div>
-            <div class="opt-row"><span class="opt-title">피부 색</span><div id="opt-skin" class="opts" role="radiogroup" aria-label="피부 색"></div></div>
-            <div class="opt-row"><span class="opt-title">옷 색</span><div id="opt-shirt" class="opts" role="radiogroup" aria-label="옷 색"></div></div>
+            <div id="look-tabs" class="look-tabs" role="tablist" aria-label="꾸밀 곳 고르기"></div>
+            <div id="look-panel" class="look-panel" role="tabpanel"></div>
           </div>
 
           <div class="row-btns">
             <button id="btn-maker-back" class="btn"><span aria-hidden="true">◀</span> 처음 화면</button>
-            <button id="btn-custom" class="btn btn-soft">더 꾸밀래요</button>
+            <button id="btn-custom" class="btn btn-soft">내가 꾸밀래요</button>
             <button id="btn-maker" class="btn btn-main">이대로 할래요 <span aria-hidden="true">▶</span></button>
           </div>
         </div>
@@ -148,6 +145,7 @@
 
   <script src="js/data.js"></script>
   <script src="js/art.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/sort.js"></script>
   <script src="js/game.js"></script>
 </body>

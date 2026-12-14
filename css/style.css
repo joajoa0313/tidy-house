@@ -525,3 +525,38 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 .spot.guided::before { border-width: .5em; box-shadow: 0 0 1.6em .5em rgba(255,214,90,.95), inset 0 0 1.4em rgba(255,214,90,.7); }
 @keyframes glow { 50% { opacity: .45; } }
 .spot-closet .guide-arrow, .spot-fridge .guide-arrow { top: 3%; }
+
+/* ---------- 내가 꾸미기 (층을 겹친 캐릭터) ---------- */
+.avatar { position: relative; height: 100%; aspect-ratio: 1024 / 1536; flex: none; }
+.avatar .av-layer { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: contain; display: block; }
+.hud-face, .dlg-face { position: relative; }
+.hud-face .avatar, .dlg-face .avatar, .crop-head .avatar { position: absolute; height: auto; width: 213%; left: -56.7%; top: -39.6%; }
+.crop-feet .avatar { position: absolute; height: auto; width: 284%; left: -92%; top: -319%; }
+
+
+.look-tabs { display: flex; gap: .5em; margin-bottom: .8em; }
+.look-tab {
+  flex: 1; min-height: var(--tap); font: inherit; font-size: 1.5em; padding: .3em .2em; border-radius: .8em;
+  background: var(--card); color: var(--ink); border: .14em solid var(--line); cursor: pointer; white-space: nowrap;
+}
+.look-tab.on { background: var(--sel); color: #fff; border-color: var(--sel); font-weight: 700; }
+.look-tab:focus-visible, .look-opt:focus-visible { outline: .25em solid var(--sel); outline-offset: .15em; }
+.look-panel { background: var(--card); border: .14em solid var(--line); border-radius: 1.2em; padding: .7em 1em; height: 23em; overflow-y: auto; }
+.look-row-title { font-size: 1.4em; margin: 0 0 .3em .2em; text-align: left; font-weight: 700; }
+.look-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7em; }
+.look-opts.two { grid-template-columns: repeat(5, 1fr); margin-bottom: .6em; }
+.look-opt {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: .2em; padding: .4em .2em .3em;
+  background: #fff; border: .15em solid var(--line); border-radius: 1em; cursor: pointer; font: inherit; color: var(--ink);
+}
+.look-opt.on { border-color: var(--sel); border-width: .3em; box-shadow: 0 0 0 .2em var(--soft); }
+.look-thumb { position: relative; display: block; width: 6.2em; height: 6.2em; overflow: hidden; border-radius: .8em; background: #fff2ea; }
+.look-opts.two .look-thumb { width: 4.3em; height: 4.3em; }
+.look-opts.two { gap: .5em; }
+.look-opts.two .look-name { font-size: 1.15em; }
+.look-name { font-size: 1.25em; white-space: nowrap; }
+.look-opt .sel-mark { font-size: .8em; }
+.look-thumb.crop-body { width: 6.2em; height: 8.6em; }
+.crop-body .avatar { height: 108%; margin: -4% 0 0 50%; transform: translateX(-50%); }
+/* 꾸민 캐릭터는 판 위아래 여백만큼 키워서 그림 캐릭터와 크기를 맞춤 */
+.hero-body .avatar, .maker-preview .avatar, .name-preview .avatar, .fin-hero .avatar, .title-hero .avatar { transform: scale(1.13); transform-origin: 50% 97%; }

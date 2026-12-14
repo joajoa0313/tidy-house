@@ -18,6 +18,7 @@ const ALL_ART = [
   ...CLOTHES.flatMap(c => [c.art, c.art + '_folded']),
   ...Object.values(FRUITS).flat().map(f => f.art),
   ...REWARDS.map(r => r.art),
+  ...LOOK_ART,
 ];
 // 배경처럼 큰 그림은 jpg 로 먼저 찾아봄 (용량이 작음)
 const JPG_FIRST = k => /^(bg_|title_bg)/.test(k);
@@ -95,7 +96,7 @@ function personSVG(o) {
 // 주인공 그림 (그림 캐릭터를 골랐으면 그 그림)
 function heroHTML(c) {
   if (c.preset && hasArt(c.preset)) return imgTag(c.preset, 'person-img');
-  return personSVG({ hair: c.hair, hairColor: c.hairColor, skin: c.skin, shirt: c.shirt, pants: '#5c6b8a' });
+  return avatarHTML(c.look);
 }
 function npcHTML(id) {
   const n = NPCS[id];
