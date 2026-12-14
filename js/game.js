@@ -371,8 +371,8 @@ function buildTask(key) {
       pickFirst: '먼저 아래에서 옷을 하나 골라요.',
       hintFor: it => it.bin === 'big' ? '큰 옷은 큰 옷장이에요.' : '작은 옷은 작은 옷장이에요.',
       bins: [
-        { id: 'big', label: '큰 옷장 (아빠)', cls: 'big', look: art('closet_big', '<span class="closet-fb big"><span class="rod"></span></span>', 'bin-img') },
-        { id: 'small', label: '작은 옷장 (나)', cls: 'small', look: art('closet_small', '<span class="closet-fb small"><span class="rod"></span></span>', 'bin-img') },
+        { id: 'big', label: '큰 옷장 (나)', cls: 'big', look: art('closet_big', '<span class="closet-fb big"><span class="rod"></span></span>', 'bin-img') },
+        { id: 'small', label: '작은 옷장 (동생)', cls: 'small', look: art('closet_small', '<span class="closet-fb small"><span class="rod"></span></span>', 'bin-img') },
       ],
       items, placed: {},
     };
