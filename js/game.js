@@ -51,7 +51,6 @@ function showScreen(id) {
   speechSynthesis?.cancel();
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   $('#btn-teacher').hidden = id !== 'title';
-  if (id === 'title') showSettingNote();
   const first = { 'name-screen': '#name-h', 'maker-screen': '#maker-h', 'teacher-screen': '#teacher-h' }[id];
   if (first) { const h = $(first); h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
@@ -78,10 +77,6 @@ function saveSettings() {
       level: GAME.level, sound: GAME.sound, motion: document.body.classList.contains('reduce-motion'),
     }));
   } catch (e) {}
-}
-function showSettingNote() {
-  const L = LEVELS[GAME.level];
-  $('#title-setting').textContent = `${L.label} · ${L.desc} · 소리 ${GAME.sound ? '켬' : '끔'}${document.body.classList.contains('reduce-motion') ? ' · 움직임 줄임' : ''}`;
 }
 function renderTeacher() {
   $$('.level-card').forEach(c => {

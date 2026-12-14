@@ -567,10 +567,6 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
   min-height: var(--tap); font: inherit; font-size: 1.4em; padding: .3em 1em; border-radius: 2em; cursor: pointer;
   background: rgba(255,254,250,.92); color: var(--ink); border: .12em solid var(--line); box-shadow: 0 .15em 0 var(--line);
 }
-.title-setting {
-  margin: .9em 0 0; font-size: 1.4em; display: inline-block; padding: .25em .9em; border-radius: 1em;
-  background: rgba(255,254,250,.85); border: .1em solid var(--line);
-}
 .teacher-card {
   width: 64em; background: var(--card); border: .2em solid var(--line); border-radius: 1.8em;
   padding: 1em 2.6em 1.2em; box-shadow: 0 .5em 1.6em rgba(73,53,45,.12); text-align: center;
