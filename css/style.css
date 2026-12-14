@@ -590,3 +590,4 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 .switch[aria-checked="true"] b { left: 3.3em; }
 .switch[aria-checked="true"]::after { content: '켬'; right: auto; left: .8em; }
 .switch:focus-visible, .teacher-btn:focus-visible { outline: .25em solid var(--sel); outline-offset: .15em; }
+.fin-sub { font-size: 1.7em; margin: -.2em 0 .4em; }

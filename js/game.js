@@ -128,7 +128,7 @@ function setupStart() {
   $('#btn-start').onclick = () => {
     renderMaker();
     showScreen('maker-screen');
-    speak('캐릭터 선택하기. 마음에 드는 친구를 골라요.');
+    speak('캐릭터 선택하기. 나는 어떤 모습일까? 마음에 드는 모습을 골라요.');
   };
 
   // 다시 듣기 버튼
@@ -258,7 +258,7 @@ const SCENES = {
            <div class="fb-rug" style="left:24%;top:78%;width:29%;height:18%"></div>`,
     props: [],
     spots: [
-      { id: 'toRoom', label: '방', x: 5, y: 20, ...DOOR, ax: 21, ay: 86, go: 'room' },
+      { id: 'toRoom', label: '내 방', x: 5, y: 20, ...DOOR, ax: 21, ay: 86, go: 'room' },
       { id: 'toPlay', label: '놀이방', x: 44, y: 20, ...DOOR, ax: 40, ay: 86, go: 'playroom' },
       { id: 'toKitchen', label: '주방', x: 83, y: 20, ...DOOR, ax: 79, ay: 86, go: 'kitchen' },
       { id: 'gifts', label: '선물', art: 'gift_pile', x: 55, y: 66, w: 16, h: 20, ax: 52, ay: 93,
@@ -268,7 +268,7 @@ const SCENES = {
     npc: { id: 'mom', x: 80, y: 92 },
   },
   room: {
-    name: '방', bg: 'bg_room', task: 'laundry',
+    name: '내 방', bg: 'bg_room', task: 'laundry',
     deco: `<div class="fb-window" style="left:35%;top:10%;width:30%;height:32%"></div>`,
     props: [
       { x: 20, y: 74, w: 36, h: 16, hideWhen: () => GAME.done.laundry,
@@ -323,23 +323,23 @@ const SCENES = {
 const TASKS = {
   laundry: {
     npc: 'mom',
-    hello: ['빨래 정리해 주렴.', '옷장을 눌러 봐. 큰 옷은 큰 옷장, 작은 옷은 작은 옷장이야.'],
+    hello: ['우리 가족 빨래가 다 말랐네.', '빨래 정리해 주렴.', '옷장을 눌러 봐. 큰 옷은 큰 옷장, 작은 옷은 작은 옷장이야.'],
     again: '옷장을 누르면 이어서 정리할 수 있어.',
-    thanks: () => `고마워~ ${callName()}!`,
+    thanks: () => `고마워~ ${callName()}! 네 방이 깔끔해졌네.`,
     doneTalk: '옷장이 아주 깔끔해졌어!',
   },
   fruits: {
     npc: 'dad',
-    hello: ['과일 좀 정리해 줄래?', '냉장고를 눌러 봐. 같은 색깔 과일끼리 넣어 줘.'],
+    hello: ['아빠가 장 봐 온 과일이 식탁에 가득해.', '과일 좀 정리해 줄래?', '냉장고를 눌러 봐. 같은 색깔 과일끼리 넣어 줘.'],
     again: '냉장고를 누르면 이어서 정리할 수 있어.',
     thanks: () => `고마워~ ${callName()}! 냉장고가 알록달록 예쁘다.`,
     doneTalk: '과일이 색깔별로 잘 들어갔네!',
   },
   blocks: {
     npc: 'sibling',
-    hello: ['장난감 정리를 도와줘.', '바구니를 눌러 봐. 같은 모양 블럭끼리 넣자!'],
+    hello: ['우리 같이 놀던 블럭이 바닥에 흩어졌어.', '장난감 정리를 도와줘.', '바구니를 눌러 봐. 같은 모양 블럭끼리 넣자!'],
     again: '바구니를 누르면 이어서 정리할 수 있어.',
-    thanks: () => `고마워~ ${callName()}! 놀이방이 넓어졌어.`,
+    thanks: () => `고마워~ ${callName()}! 우리 놀이방이 넓어졌어.`,
     doneTalk: '블럭이 모양별로 쏙쏙 들어갔어!',
   },
 };
@@ -608,8 +608,9 @@ async function onEnter(id) {
 async function livingEnter() {
   if (!GAME.met.intro) {
     GAME.met.intro = true;
-    await talks('guide', [
-      `${callName()}, 우리 집에 온 걸 환영해!`,
+    await talks('mom', [
+      `${callName()}, 오늘은 우리 가족이 다 함께 집을 정리하는 날이야!`,
+      '네 방, 주방, 놀이방을 하나씩 깨끗하게 정리해 보자.',
       '반짝이는 문을 눌러서 가 보자.',
     ]);
   }
@@ -619,8 +620,8 @@ async function livingEnter() {
     if (!GAME.met.gift) {
       GAME.met.gift = true;
       await talks('mom', [
-        `칭찬 스티커를 3장이나 모았구나! 정말 대단해, ${callName()}!`,
-        '엄마가 선물을 준비했어. 선물을 눌러 봐.',
+        `칭찬 스티커를 3장이나 모았구나! 우리 집이 반짝반짝해졌어, ${callName()}!`,
+        '집 정리를 도와줘서 엄마가 선물을 준비했어. 선물을 눌러 봐.',
         '같은 포장 무늬 선물끼리 모아 주면 열 수 있단다.',
       ]);
     }
@@ -655,7 +656,7 @@ async function doTask(key) {
   if (GAME.stickers >= 3) {
     await talks(T.npc, ['우와, 칭찬 스티커를 3장 다 모았네!', '거실로 가 보자. 엄마가 기다리고 계셔!']);
   } else {
-    await talks('guide', ['거실로 가서 다른 곳도 정리해 볼까?']);
+    await talks('guide', ['거실로 가서 다른 곳도 정리하자!']);
   }
   setGuide('back');
 }
@@ -799,6 +800,7 @@ function finale() {
         <div class="fin-text">
           <p class="fin-name">${GAME.name}</p>
           <h2 id="fin-h">같은 것끼리 척척 모았구나!</h2>
+          <p class="fin-sub">우리 집이 반짝반짝 깨끗해졌어요.</p>
           <div class="fin-stickers" aria-label="칭찬 스티커 3장">${stickerHTML()}${stickerHTML()}${stickerHTML()}</div>
           <div class="fin-treasures" aria-label="받은 보물">${GAME.treasures.map(t => `<span title="${t.name}">${art(t.art, emo(t.emoji))}</span>`).join('')}</div>
         </div>
