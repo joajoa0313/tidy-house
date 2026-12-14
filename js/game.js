@@ -558,7 +558,7 @@ function npcShow(on = true) {
   if (n) n.classList.toggle('show', on);
 }
 
-// 대화 한 줄: 얼굴·이름·대사 + [다시 듣기] [좋아요]
+// 대화 한 줄: 얼굴·이름·대사 + [다시 듣기] [다음]
 function talk(who, text) {
   return new Promise(res => {
     const d = $('#dialog');
