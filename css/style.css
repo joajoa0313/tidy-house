@@ -591,3 +591,13 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 .switch[aria-checked="true"]::after { content: '켬'; right: auto; left: .8em; }
 .switch:focus-visible, .teacher-btn:focus-visible { outline: .25em solid var(--sel); outline-offset: .15em; }
 .fin-sub { font-size: 1.7em; margin: -.2em 0 .4em; }
+/* 내 방: 큰 옷장 + 작은 옷장 */
+.two-closets { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 4%; }
+.two-closets > span { position: relative; display: flex; align-items: flex-end; justify-content: center; aspect-ratio: 480 / 800; }
+.two-closets .cl-big { height: 100%; }
+.two-closets .cl-small { height: 64%; }
+.two-closets .art-img, .two-closets .fb-closet { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.two-closets b {
+  position: absolute; top: 18%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-weight: 700;
+  font-size: 1.25em; padding: .1em .6em; border-radius: 1em; background: rgba(255,254,250,.92); border: .1em solid var(--line);
+}

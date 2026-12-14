@@ -271,15 +271,15 @@ const SCENES = {
     name: '내 방', bg: 'bg_room', task: 'laundry',
     deco: `<div class="fb-window" style="left:35%;top:10%;width:30%;height:32%"></div>`,
     props: [
-      { x: 23, y: 72, w: 35, h: 22, hideWhen: () => GAME.done.laundry,
+      { x: 22, y: 72, w: 32, h: 22, hideWhen: () => GAME.done.laundry,
         html: () => scatter(LEVELS[GAME.level].clothes.map(t => { const c = CLOTHES.find(x => x.type === t); return art(c.art, emo(c.emoji)); }), 'clothes') },
     ],
     spots: [
       { id: 'back', label: '거실', x: 3, y: 20, ...DOOR, ax: 17, ay: 84, go: 'living' },
-      { id: 'closet', label: '옷장', art: 'closet', x: 69, y: 15, w: 22, h: 53, ax: 66, ay: 90,
-        fb: () => `<div class="fb-closet"><i></i><i></i></div>`, act: () => doTask('laundry') },
+      { id: 'closet', label: '옷장', x: 63, y: 15, w: 34, h: 53, ax: 91, ay: 93,
+        fb: () => `<div class="two-closets"><span class="cl-big">${art('closet', '<div class="fb-closet"><i></i><i></i></div>')}<b>큰 옷장</b></span><span class="cl-small">${art('closet', '<div class="fb-closet"><i></i><i></i></div>')}<b>작은 옷장</b></span></div>`, act: () => doTask('laundry') },
     ],
-    npc: { id: 'mom', x: 68, y: 84 },
+    npc: { id: 'mom', x: 62, y: 84 },
   },
   kitchen: {
     name: '주방', bg: 'bg_kitchen', task: 'fruits',
