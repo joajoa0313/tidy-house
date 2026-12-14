@@ -228,7 +228,7 @@ button:disabled { cursor: default; }
 .scatter > span { position: absolute; width: 18%; height: 66%; display: flex; align-items: center; justify-content: center; }
 .scatter .art-img, .scatter svg { width: 100%; height: 100%; object-fit: contain; }
 .scatter .emo { font-size: 3em; }
-.scatter.clothes > span { width: 22%; height: 80%; }
+.scatter.clothes > span { width: 26%; height: 78%; }
 .table-fruits { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .table-fruits span { width: 3.6em; height: 3.6em; margin: 0 -.35em; display: flex; align-items: flex-end; justify-content: center; }
 .table-fruits .art-img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
@@ -276,7 +276,7 @@ button:disabled { cursor: default; }
 
 /* ---------- 사람 ---------- */
 .hero, .npc { position: absolute; transform: translate(-50%, -100%); pointer-events: none; }
-.hero { height: 30%; aspect-ratio: 440 / 807; display: flex; flex-direction: column-reverse; align-items: center; }
+.hero { height: 38%; aspect-ratio: 440 / 807; display: flex; flex-direction: column-reverse; align-items: center; }
 .hero-body { height: 100%; width: 100%; display: flex; justify-content: center; }
 .hero-body svg, .hero-body img, .npc svg, .npc img { height: 100%; width: auto; max-width: none; }
 .hero.flip .hero-body { transform: scaleX(-1); }

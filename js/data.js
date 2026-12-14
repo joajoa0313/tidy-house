@@ -89,11 +89,11 @@ const LEVELS = {
 // ---------- 등장인물 (그림이 없으면 코드로 그린 사람이 나옴) ----------
 const NPCS = {
   mom:     { name: '엄마', art: 'mom',
-             look: { hair: 'long', hairColor: '#5b3a29', skin: '#ffd9b8', shirt: '#ff9db5', pants: '#6c7bd9', extra: 'apron' }, h: 36 },
+             look: { hair: 'long', hairColor: '#5b3a29', skin: '#ffd9b8', shirt: '#ff9db5', pants: '#6c7bd9', extra: 'apron' }, h: 45 },
   dad:     { name: '아빠', art: 'dad',
-             look: { hair: 'short', hairColor: '#2b2b2b', skin: '#f3c9a0', shirt: '#6fb3ff', pants: '#4a4a6a', extra: 'tie' }, h: 40 },
+             look: { hair: 'short', hairColor: '#2b2b2b', skin: '#f3c9a0', shirt: '#6fb3ff', pants: '#4a4a6a', extra: 'tie' }, h: 50 },
   sibling: { name: '동생', art: 'sibling',
-             look: { hair: 'pigtail', hairColor: '#3b2a20', skin: '#ffe0c4', shirt: '#ffd166', pants: '#ff8c69' }, h: 25 },
+             look: { hair: 'pigtail', hairColor: '#3b2a20', skin: '#ffe0c4', shirt: '#ffd166', pants: '#ff8c69' }, h: 32 },
   guide:   { name: '안내', art: 'sticker', emoji: '🏠' },
 };
 

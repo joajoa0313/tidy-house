@@ -271,15 +271,15 @@ const SCENES = {
     name: '내 방', bg: 'bg_room', task: 'laundry',
     deco: `<div class="fb-window" style="left:35%;top:10%;width:30%;height:32%"></div>`,
     props: [
-      { x: 20, y: 74, w: 36, h: 16, hideWhen: () => GAME.done.laundry,
+      { x: 23, y: 72, w: 35, h: 22, hideWhen: () => GAME.done.laundry,
         html: () => scatter(LEVELS[GAME.level].clothes.map(t => { const c = CLOTHES.find(x => x.type === t); return art(c.art, emo(c.emoji)); }), 'clothes') },
     ],
     spots: [
-      { id: 'back', label: '거실', x: 3, y: 20, ...DOOR, ax: 21, ay: 84, go: 'living' },
+      { id: 'back', label: '거실', x: 3, y: 20, ...DOOR, ax: 17, ay: 84, go: 'living' },
       { id: 'closet', label: '옷장', art: 'closet', x: 69, y: 15, w: 22, h: 53, ax: 66, ay: 90,
         fb: () => `<div class="fb-closet"><i></i><i></i></div>`, act: () => doTask('laundry') },
     ],
-    npc: { id: 'mom', x: 63, y: 92 },
+    npc: { id: 'mom', x: 68, y: 84 },
   },
   kitchen: {
     name: '주방', bg: 'bg_kitchen', task: 'fruits',
@@ -303,19 +303,19 @@ const SCENES = {
     deco: `<div class="fb-bunting" style="left:5%;top:0%;width:90%;height:10%"></div>
            <div class="fb-shelf" style="left:58%;top:17%;width:34%;height:47%"><div>🚂 🧸</div><div>📚 📚</div><div>📚 📚</div></div>`,
     props: [
-      { x: 18, y: 74, w: 34, h: 14, hideWhen: () => GAME.done.blocks,
+      { x: 24, y: 74, w: 28, h: 14, hideWhen: () => GAME.done.blocks,
         html: () => scatter(['circle', 'square', 'triangle', 'circle', 'square', 'triangle', 'square']
           .filter(s => LEVELS[GAME.level].shapes.includes(s))
           .map((s, i) => shapeSVG(s, BLOCK_COLORS[i % 5])), 'blocks') },
     ],
     spots: [
-      { id: 'back', label: '거실', x: 3, y: 20, ...DOOR, ax: 21, ay: 84, go: 'living' },
-      { id: 'basket', label: '블럭 바구니', x: 61, y: 56, w: 28, h: 15, ax: 55, ay: 93,
+      { id: 'back', label: '거실', x: 3, y: 20, ...DOOR, ax: 15, ay: 86, go: 'living' },
+      { id: 'basket', label: '블럭 바구니', x: 61, y: 56, w: 28, h: 15, ax: 70, ay: 92,
         fb: () => `<div class="scene-baskets">${LEVELS[GAME.level].shapes.map(s =>
           `<span>${art('basket', '<span class="basket-fb"></span>')}${shapeSticker(s)}</span>`).join('')}</div>`,
         act: () => doTask('blocks') },
     ],
-    npc: { id: 'sibling', x: 50, y: 88 },
+    npc: { id: 'sibling', x: 58, y: 96 },
   },
 };
 
@@ -323,7 +323,7 @@ const SCENES = {
 const TASKS = {
   laundry: {
     npc: 'mom',
-    hello: ['우리 가족 빨래가 다 말랐네.', '빨래 정리해 주렴.', '옷장을 눌러 봐. 큰 옷은 큰 옷장, 작은 옷은 작은 옷장이야.'],
+    hello: ['우리 가족 빨래가 다 말랐네.', '빨래 정리를 도와주렴.', '옷장을 눌러 봐. 큰 옷은 큰 옷장, 작은 옷은 작은 옷장이야.'],
     again: '옷장을 누르면 이어서 정리할 수 있어.',
     thanks: () => `고마워~ ${callName()}! 네 방이 깔끔해졌네.`,
     doneTalk: '옷장이 아주 깔끔해졌어!',
