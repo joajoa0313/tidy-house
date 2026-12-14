@@ -1,39 +1,48 @@
 /* =========================================================
    그림 도우미
-   - images/이름.png 가 있으면 그 그림을, 없으면 이모지/코드 그림을 씀
+   - images/이름.png (배경은 .jpg) 가 있으면 그 그림을, 없으면 이모지/코드 그림을 씀
    - 새 그림은 images 폴더에 파일 이름만 맞춰 넣으면 자동으로 바뀜
    ========================================================= */
 
 const IMG_DIR = 'images/';
-const IMG_OK = {};   // 불러오기에 성공한 그림 이름
+const IMG_OK = {};   // 불러오기에 성공한 그림 이름 → 주소
 
 // 게임이 찾아보는 모든 그림 이름 (docs/이미지_목록.md 와 같음)
 const ALL_ART = [
   'title_bg', 'logo',
   'bg_living', 'bg_room', 'bg_kitchen', 'bg_playroom',
   'closet', 'fridge', 'basket', 'gift_pile',
-  'laundry_floor', 'fruit_pile', 'toys_floor',
   'closet_big', 'closet_small', 'fridge_open',
-  'npc_mom', 'npc_dad', 'npc_sibling', 'npc_guide',
-  'sticker', 'char_1', 'char_2', 'char_3', 'char_4', 'char_5', 'char_6',
+  'mom', 'dad', 'sibling', 'sticker',
+  ...CHAR_PRESETS,
   ...CLOTHES.flatMap(c => [c.art, c.art + '_folded']),
   ...Object.values(FRUITS).flat().map(f => f.art),
-  ...REWARD_TOYS.map(r => r.art), ...REWARD_SNACKS.map(r => r.art),
+  ...REWARDS.map(r => r.art),
 ];
+// 배경처럼 큰 그림은 jpg 로 먼저 찾아봄 (용량이 작음)
+const JPG_FIRST = k => /^(bg_|title_bg)/.test(k);
 
-function preloadArt() {
-  const keys = [...new Set(ALL_ART)];
-  return Promise.all(keys.map(k => new Promise(res => {
+function loadOne(k, ext) {
+  return new Promise(res => {
     const img = new Image();
-    const t = setTimeout(res, 2500);
-    img.onload = () => { clearTimeout(t); IMG_OK[k] = true; res(); };
-    img.onerror = () => { clearTimeout(t); res(); };
-    img.src = IMG_DIR + k + '.png';
-  })));
+    const t = setTimeout(() => res(false), 8000);
+    img.onload = () => { clearTimeout(t); IMG_OK[k] = IMG_DIR + k + '.' + ext; res(true); };
+    img.onerror = () => { clearTimeout(t); res(false); };
+    img.src = IMG_DIR + k + '.' + ext;
+  });
+}
+function preloadArt(onProgress) {
+  const keys = [...new Set(ALL_ART)];
+  let n = 0;
+  return Promise.all(keys.map(async k => {
+    const [a, b] = JPG_FIRST(k) ? ['jpg', 'png'] : ['png', 'jpg'];
+    if (!(await loadOne(k, a))) await loadOne(k, b);
+    onProgress && onProgress(++n, keys.length);
+  }));
 }
 
 const hasArt = k => !!IMG_OK[k];
-const imgTag = (k, cls = '') => `<img class="art-img ${cls}" src="${IMG_DIR}${k}.png" alt="" draggable="false">`;
+const imgTag = (k, cls = '', alt = '') => `<img class="art-img ${cls}" src="${IMG_OK[k] || IMG_DIR + k + '.png'}" alt="${alt}" draggable="false">`;
 
 // 그림이 있으면 그림, 없으면 대신 보여줄 HTML
 function art(k, fallback, cls = '') {

@@ -8,26 +8,37 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const GAME = {
-  name: '', level: 1, sound: true,
-  hero: { hair: 'short', hairColor: MAKER.hairColor[0], skin: MAKER.skin[0], shirt: MAKER.shirt[4], preset: null },
+  name: '', level: 0, sound: true,
+  hero: { preset: 'char_1', hair: 'short', hairColor: MAKER.hairColor[0][0], skin: MAKER.skin[0][0], shirt: MAKER.shirt[4][0] },
 };
 
+// 진행 상황만 처음으로 (별명·캐릭터·수준은 그대로)
 function resetProgress() {
   Object.assign(GAME, {
-    stickers: 0, done: {}, met: {}, tasks: {}, giftSorted: false,
+    stickers: 0, stickerFrom: {}, done: {}, met: {}, tasks: {}, giftSorted: false, treasures: [],
     scene: null, pos: { x: 50, y: 85 }, busy: false, guide: null, walkToken: 0,
   });
 }
+// 모두 처음으로 (별명·캐릭터·수준까지)
+function resetAll() {
+  resetProgress();
+  GAME.name = '';
+  GAME.level = 0;
+  GAME.hero = { preset: 'char_1', hair: 'short', hairColor: MAKER.hairColor[0][0], skin: MAKER.skin[0][0], shirt: MAKER.shirt[4][0] };
+  $('#name-input').value = '';
+  $('#name-warn').textContent = '';
+}
 
-// 이름 + 아/야  (받침 있으면 "아", 없으면 "야")
+// 받침 확인 (이름 + 아/야, 을/를, 은/는)
 function hasBatchim(s) {
   const c = s.charCodeAt(s.length - 1);
   if (c < 0xAC00 || c > 0xD7A3) return false;
   return (c - 0xAC00) % 28 !== 0;
 }
 const callName = () => GAME.name + (hasBatchim(GAME.name) ? '아' : '야');
+const josa = (w, a, b) => w + (hasBatchim(w) ? a : b);
 
-// ---------- 화면 크기 맞추기 (16:9) ----------
+// ---------- 화면 크기 맞추기 (16:9, 잘라내지 않고 전체 보이기) ----------
 function fitStage() {
   const st = $('#stage');
   const w = Math.min(window.innerWidth, window.innerHeight * 16 / 9);
@@ -36,177 +47,304 @@ function fitStage() {
   st.style.fontSize = (w / 80) + 'px';
 }
 
+const PRE_GAME = ['title', 'name-screen', 'maker-screen', 'level-screen'];
 function showScreen(id) {
+  speechSynthesis?.cancel();
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  $('#btn-sound-corner').hidden = !PRE_GAME.includes(id);
+  const first = { 'name-screen': '#name-h', 'maker-screen': '#maker-h', 'level-screen': '#level-h' }[id];
+  if (first) { const h = $(first); h.tabIndex = -1; h.focus({ preventScroll: true }); }
+}
+
+/* ---------- 소리 ---------- */
+function setSound(on) {
+  GAME.sound = on;
+  if (!on) speechSynthesis?.cancel();
+  $$('#btn-sound, #btn-sound-corner').forEach(b => {
+    b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+    $('.rb-ico', b).textContent = on ? '🔊' : '🔇';
+    $('.rb-txt', b).textContent = on ? '소리 켬' : '소리 끔';
+    b.classList.toggle('muted', !on);
+  });
+}
+function speak(text) {
+  if (!GAME.sound || !window.speechSynthesis || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}☀-➿~▶◀✓]/gu, ''));
+  u.lang = 'ko-KR';
+  u.rate = 0.9;
+  u.pitch = 1.1;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- 확인 상자 (예 / 아니요) ---------- */
+function askBox(text, yes = '네', no = '아니요') {
+  return new Promise(res => {
+    const m = document.createElement('div');
+    m.className = 'modal ask show';
+    m.setAttribute('role', 'alertdialog');
+    m.innerHTML = `<div class="ask-card"><p>${text}</p>
+      <div class="row-btns center"><button class="btn ask-no">${no}</button><button class="btn btn-main ask-yes">${yes}</button></div></div>`;
+    $('#stage').appendChild(m);
+    speak(text);
+    const done = v => { m.remove(); document.removeEventListener('keydown', key); res(v); };
+    const key = e => { if (e.key === 'Escape') done(false); };
+    document.addEventListener('keydown', key);
+    $('.ask-yes', m).onclick = () => done(true);
+    $('.ask-no', m).onclick = () => done(false);
+    $('.ask-no', m).focus();
+  });
 }
 
 /* =========================================================
-   1. 시작 화면 → 이름 → 캐릭터 → 수준
+   1. 시작 화면 → 별명 → 캐릭터 → 수준
    ========================================================= */
 function setupStart() {
-  if (hasArt('title_bg')) $('#title').style.backgroundImage = `url(${IMG_DIR}title_bg.png)`;
-  if (hasArt('logo')) $('#title .logo').innerHTML = imgTag('logo', 'logo-img');
-  $('#title-hero').innerHTML = personSVG({ hair: 'pigtail', hairColor: '#6b4226', skin: '#ffe0c4', shirt: '#ffa94d', pants: '#5c6b8a' });
+  if (hasArt('title_bg')) $('#title').style.backgroundImage = `url(${IMG_OK.title_bg})`;
+  if (hasArt('logo')) $('#title .logo').innerHTML = imgTag('logo', 'logo-img', '우리 집 정리 대장');
+  $('#title-hero').innerHTML = hasArt('char_1') ? imgTag('char_1', 'person-img')
+    : personSVG({ hair: 'pigtail', hairColor: '#6b4226', skin: '#ffe0c4', shirt: '#ffa94d', pants: '#5c6b8a' });
 
-  $('#btn-start').onclick = () => { showScreen('name-screen'); setTimeout(() => $('#name-input').focus(), 300); };
+  $('#btn-start').onclick = () => {
+    showScreen('name-screen');
+    renderNicks();
+    speak('어떤 별명으로 불러 줄까? 진짜 이름 말고 별명을 써요.');
+  };
 
+  // 다시 듣기 버튼
+  $$('.listen-btn').forEach(b => b.onclick = () => speak(b.dataset.say));
+
+  // ----- 별명 -----
+  const input = $('#name-input');
   const goMaker = () => {
-    const v = $('#name-input').value.trim();
-    if (!v) { shake($('#name-input')); $('#name-warn').textContent = '별명을 써 주세요!'; return; }
+    const v = input.value.replace(/\s+/g, ' ').trim();
+    if (!v) {
+      shake(input);
+      $('#name-warn').textContent = '별명을 쓰거나 그림을 눌러 주세요!';
+      speak('별명을 쓰거나 그림을 눌러 주세요!');
+      return;
+    }
     GAME.name = v;
+    input.blur();
     renderMaker();
     showScreen('maker-screen');
+    speak('나는 누구로 할까? 마음에 드는 친구를 골라요.');
   };
   $('#btn-name').onclick = goMaker;
-  $('#name-input').addEventListener('keydown', e => { if (e.key === 'Enter') goMaker(); });
+  $('#btn-name-back').onclick = () => showScreen('title');
+  // 한글 조합 중 Enter 는 무시 (글자가 두 번 들어가지 않게)
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); goMaker(); } });
+  input.addEventListener('input', () => { $('#name-warn').textContent = ''; renderNicks(); });
+  // 화면 키보드가 올라오면 입력칸이 보이게
+  input.addEventListener('focus', () => setTimeout(() => input.scrollIntoView({ block: 'center' }), 300));
 
-  $('#btn-maker').onclick = () => showScreen('level-screen');
+  // ----- 캐릭터 -----
+  $('#btn-maker').onclick = () => {
+    showScreen('level-screen');
+    renderLevels();
+    speak('몇 가지로 나눠 볼까? 카드를 고르고 게임 시작을 눌러요.');
+  };
   $('#btn-maker-back').onclick = () => showScreen('name-screen');
-  $$('.level-card').forEach(c => c.onclick = () => { GAME.level = +c.dataset.level; startGame(); });
+  $('#btn-custom').onclick = () => {
+    const h = GAME.hero;
+    if (h.preset) { h.lastPreset = h.preset; h.preset = null; }
+    else h.preset = h.lastPreset || 'char_1';
+    renderMaker();
+  };
+
+  // ----- 수준 -----
+  $$('.lv-pics').forEach(p => p.innerHTML = p.dataset.fruits.split(',').map(f => {
+    const fr = Object.values(FRUITS).flat().find(x => x.art === f);
+    return `<span class="lv-fruit">${art(f, emo(fr.emoji))}</span>`;
+  }).join(''));
+  $$('.level-card').forEach(c => c.onclick = () => {
+    GAME.level = +c.dataset.level;
+    renderLevels();
+    SFX.pick();
+    speak(`${LEVELS[GAME.level].label}, ${LEVELS[GAME.level].desc}`);
+  });
+  $('#btn-level-go').onclick = () => { if (GAME.level) startGame(); };
+  // 움직임 줄이기 (선생님 설정)
+  const syncMotion = () => {
+    const on = document.body.classList.contains('reduce-motion');
+    $('#btn-motion').setAttribute('aria-pressed', on);
+    $('#btn-motion b').textContent = on ? '켜짐' : '꺼짐';
+  };
+  $('#btn-motion').onclick = () => { document.body.classList.toggle('reduce-motion'); syncMotion(); };
+  syncMotion();
   $('#btn-level-back').onclick = () => showScreen('maker-screen');
+}
+
+function renderNicks() {
+  const cur = $('#name-input').value.trim();
+  $('#nick-picks').innerHTML = NICKS.map(n => `
+    <button class="nick ${cur === n.name ? 'on' : ''}" data-v="${n.name}" aria-pressed="${cur === n.name}">
+      <span class="nick-pic">${n.art ? art(n.art, emo(n.emoji)) : emo(n.emoji)}</span><span class="nick-name">${n.name}</span>
+      <span class="sel-mark" aria-hidden="true">✓</span></button>`).join('');
+  $$('#nick-picks .nick').forEach(b => b.onclick = () => {
+    $('#name-input').value = b.dataset.v;
+    $('#name-warn').textContent = '';
+    SFX.pick();
+    speak(b.dataset.v);
+    renderNicks();
+  });
 }
 
 function renderMaker() {
   const h = GAME.hero;
-  const preview = () => {
-    $('#maker-preview').innerHTML = heroHTML(h);
-    $('#maker-name').textContent = GAME.name;
-  };
+  const custom = !h.preset;
+  $('#maker-preview').innerHTML = heroHTML(h);
+  $('#maker-name').textContent = GAME.name;
+  $('#preset-pane').hidden = custom;
+  $('#custom-pane').hidden = !custom;
+  $('#btn-custom').textContent = custom ? '그림 친구 고르기' : '더 꾸밀래요';
+  $('#maker-h').textContent = custom ? '내 캐릭터 꾸미기' : '나는 누구로 할까?';
+
+  // 그림 캐릭터 6명 (3열 2행)
+  const presets = CHAR_PRESETS.filter(hasArt);
+  if (!presets.length && !custom) { h.preset = null; return renderMaker(); }
+  $('#opt-preset').innerHTML = presets.map((k, i) =>
+    `<button class="preset ${h.preset === k ? 'on' : ''}" data-v="${k}" role="radio" aria-checked="${h.preset === k}" aria-label="친구 ${i + 1}">
+       ${imgTag(k)}<span class="sel-mark" aria-hidden="true">✓</span></button>`).join('');
+  $$('#opt-preset .preset').forEach(b => b.onclick = () => { h.preset = b.dataset.v; SFX.pick(); renderMaker(); $(`#opt-preset [data-v="${b.dataset.v}"]`).focus(); });
+
+  // 더 꾸미기 (기존 기능)
   const row = (key, items, render) => {
     const box = $(`#opt-${key}`);
-    box.innerHTML = items.map((v, i) => render(v, i)).join('');
+    box.innerHTML = items.map(render).join('');
     $$('button', box).forEach(b => b.onclick = () => {
       h.preset = null;
       h[key] = b.dataset.v;
+      SFX.pick();
       renderMaker();
+      $(`#opt-${key} [data-v="${b.dataset.v}"]`).focus();
     });
   };
+  const on = (k, v) => h[k] === v;
   row('hair', MAKER.hair, ([v, label]) =>
-    `<button class="opt ${h.hair === v && !h.preset ? 'on' : ''}" data-v="${v}">
-       <span class="opt-face">${personSVG({ hair: v, hairColor: h.hairColor, skin: h.skin, shirt: h.shirt })}</span>${label}</button>`);
-  row('hairColor', MAKER.hairColor, v => `<button class="opt dot ${h.hairColor === v ? 'on' : ''}" data-v="${v}" style="--c:${v}" aria-label="머리 색"></button>`);
-  row('skin', MAKER.skin, v => `<button class="opt dot ${h.skin === v ? 'on' : ''}" data-v="${v}" style="--c:${v}" aria-label="피부 색"></button>`);
-  row('shirt', MAKER.shirt, v => `<button class="opt dot ${h.shirt === v ? 'on' : ''}" data-v="${v}" style="--c:${v}" aria-label="옷 색"></button>`);
+    `<button class="opt ${on('hair', v) ? 'on' : ''}" data-v="${v}" role="radio" aria-checked="${on('hair', v)}">
+       <span class="opt-face">${personSVG({ hair: v, hairColor: h.hairColor, skin: h.skin, shirt: h.shirt })}</span>${label}<span class="sel-mark" aria-hidden="true">✓</span></button>`);
+  ['hairColor', 'skin', 'shirt'].forEach(k => row(k, MAKER[k], ([v, label]) =>
+    `<button class="opt dot ${on(k, v) ? 'on' : ''}" data-v="${v}" style="--c:${v}" role="radio" aria-checked="${on(k, v)}" aria-label="${label}"><span class="sel-mark" aria-hidden="true">✓</span></button>`));
+}
 
-  // 그림 캐릭터 (images/char_1.png ~ char_6.png 가 있을 때만 보임)
-  const presets = ['char_1', 'char_2', 'char_3', 'char_4', 'char_5', 'char_6'].filter(hasArt);
-  $('#preset-row').hidden = presets.length === 0;
-  $('#opt-preset').innerHTML = presets.map(k =>
-    `<button class="opt preset ${h.preset === k ? 'on' : ''}" data-v="${k}">${imgTag(k)}</button>`).join('');
-  $$('#opt-preset button').forEach(b => b.onclick = () => { h.preset = b.dataset.v; renderMaker(); });
-  preview();
+function renderLevels() {
+  $$('.level-card').forEach(c => {
+    const on = +c.dataset.level === GAME.level;
+    c.classList.toggle('on', on);
+    c.setAttribute('aria-checked', on);
+  });
+  $('#btn-level-go').disabled = !GAME.level;
 }
 
 /* =========================================================
    2. 집 안 장소들
-   x, y, w, h 는 화면에 대한 % (왼쪽 위 기준)
+   x, y, w, h 는 배경(1600×900)에 대한 % (왼쪽 위 기준)
    ax, ay 는 캐릭터가 걸어가서 서는 곳 (발 위치)
    ========================================================= */
-const doorFB = label => `<div class="fb-door"><div class="fb-door-in"></div><i></i></div>`;
+const doorFB = () => `<div class="fb-door"><div class="fb-door-in"></div><i></i></div>`;
+const DOOR = { w: 12, h: 44 };
+
+// 바닥에 흩어진 물건 (그림이 있으면 그림)
+const scatter = (list, cls = '') => `<div class="scatter ${cls}">${list.map((h, i) =>
+  `<span style="left:${(i / Math.max(1, list.length - 1)) * 82}%;top:${(i % 2) * 34}%;transform:rotate(${(i * 47) % 50 - 25}deg)">${h}</span>`).join('')}</div>`;
 
 const SCENES = {
   living: {
-    name: '거실', bg: 'bg_living', start: { x: 50, y: 86 },
-    deco: `<div class="fb-window" style="left:24%;top:12%;width:13%;height:22%"></div>
-           <div class="fb-window" style="left:63%;top:12%;width:13%;height:22%"></div>
-           <div class="fb-rug" style="left:28%;top:70%;width:44%;height:17%"></div>
-           <span class="deco-emo" style="left:27%;top:70%;font-size:9em">🛋️</span>
-           <span class="deco-emo" style="left:71%;top:66%;font-size:6em">📺</span>
-           <span class="deco-emo" style="left:40%;top:62%;font-size:3.6em">🪴</span>`,
+    name: '거실', bg: 'bg_living', start: { x: 33, y: 92 },
+    deco: `<div class="fb-window" style="left:21%;top:20%;width:18%;height:22%"></div>
+           <div class="fb-window" style="left:60%;top:20%;width:18%;height:22%"></div>
+           <div class="fb-rug" style="left:24%;top:78%;width:29%;height:18%"></div>`,
     props: [],
     spots: [
-      { id: 'toRoom', label: '방', art: 'door', fb: doorFB, x: 5, y: 20, w: 12, h: 43, ax: 11, ay: 80, go: 'room' },
-      { id: 'toPlay', label: '놀이방', art: 'door', fb: doorFB, x: 44, y: 20, w: 12, h: 43, ax: 50, ay: 74, go: 'playroom' },
-      { id: 'toKitchen', label: '주방', art: 'door', fb: doorFB, x: 83, y: 20, w: 12, h: 43, ax: 89, ay: 80, go: 'kitchen' },
-      { id: 'gifts', label: '선물', art: 'gift_pile', x: 55, y: 66, w: 16, h: 20, ax: 52, ay: 92,
+      { id: 'toRoom', label: '방', x: 5, y: 20, ...DOOR, ax: 21, ay: 86, go: 'room' },
+      { id: 'toPlay', label: '놀이방', x: 44, y: 20, ...DOOR, ax: 40, ay: 86, go: 'playroom' },
+      { id: 'toKitchen', label: '주방', x: 83, y: 20, ...DOOR, ax: 79, ay: 86, go: 'kitchen' },
+      { id: 'gifts', label: '선물', art: 'gift_pile', x: 55, y: 66, w: 16, h: 20, ax: 52, ay: 93,
         fb: () => `<div class="fb-gifts">${emo('🎁')}${emo('🎁')}${emo('🎁')}</div>`,
-        show: () => GAME.stickers >= 3 && !GAME.giftSorted, act: openGiftSort },
+        show: () => GAME.stickers >= 3 && !GAME.giftSorted, act: () => openGiftSort() },
     ],
-    npc: { id: 'mom', x: 78, y: 90 },
+    npc: { id: 'mom', x: 80, y: 92 },
   },
   room: {
-    name: '방', bg: 'bg_room', task: 'laundry', npcId: 'mom',
-    deco: `<div class="fb-window" style="left:38%;top:12%;width:16%;height:24%"></div>
-           <span class="deco-emo" style="left:34%;top:68%;font-size:11em">🛏️</span>
-           <span class="deco-emo" style="left:54%;top:60%;font-size:3em">🧸</span>`,
+    name: '방', bg: 'bg_room', task: 'laundry',
+    deco: `<div class="fb-window" style="left:35%;top:10%;width:30%;height:32%"></div>`,
     props: [
-      { art: 'laundry_floor', x: 20, y: 74, w: 36, h: 16, hideWhen: () => GAME.done.laundry,
-        fb: () => `<div class="fb-scatter">${['👕', '🧦', '👖', '👔', '🧦', '👕', '🧥'].map((e, i) =>
-          `<span style="left:${8 + i * 13}%;top:${(i % 2) * 38}%;transform:rotate(${(i * 47) % 70 - 35}deg)">${e}</span>`).join('')}</div>` },
+      { x: 20, y: 74, w: 36, h: 16, hideWhen: () => GAME.done.laundry,
+        html: () => scatter(LEVELS[GAME.level].clothes.map(t => { const c = CLOTHES.find(x => x.type === t); return art(c.art, emo(c.emoji)); }), 'clothes') },
     ],
     spots: [
-      { id: 'back', label: '거실', art: 'door', fb: doorFB, x: 3, y: 20, w: 12, h: 43, ax: 10, ay: 80, go: 'living' },
-      { id: 'closet', label: '옷장', art: 'closet', x: 69, y: 15, w: 22, h: 53, ax: 74, ay: 84,
+      { id: 'back', label: '거실', x: 3, y: 20, ...DOOR, ax: 21, ay: 84, go: 'living' },
+      { id: 'closet', label: '옷장', art: 'closet', x: 69, y: 15, w: 22, h: 53, ax: 66, ay: 90,
         fb: () => `<div class="fb-closet"><i></i><i></i></div>`, act: () => doTask('laundry') },
     ],
-    npc: { id: 'mom', x: 58, y: 86 },
+    npc: { id: 'mom', x: 63, y: 92 },
   },
   kitchen: {
-    name: '주방', bg: 'bg_kitchen', task: 'fruits', npcId: 'dad',
-    deco: `<div class="fb-cabinet" style="left:20%;top:8%;width:46%;height:16%"></div>
-           <div class="fb-window" style="left:34%;top:28%;width:16%;height:18%"></div>
-           <span class="deco-emo" style="left:24%;top:62%;font-size:3.4em">🪴</span>`,
+    name: '주방', bg: 'bg_kitchen', task: 'fruits',
+    deco: `<div class="fb-cabinet" style="left:27%;top:0%;width:42%;height:17%"></div>
+           <div class="fb-window" style="left:37%;top:19%;width:24%;height:26%"></div>
+           <div class="fb-table" style="left:32%;top:50%;width:32%;height:24%"><b></b><i></i><i></i></div>`,
     props: [
-      { art: 'table', inBg: true, x: 32, y: 50, w: 32, h: 24, fb: () => `<div class="fb-table"><b></b><i></i><i></i></div>` },
-      { art: 'fruit_pile', x: 36, y: 38, w: 24, h: 15, hideWhen: () => GAME.done.fruits,
-        fb: () => `<div class="fb-pile">${(GAME.level === 2 ? ['🍎', '🍌', '🍏', '🍓', '🍋', '🥝', '🍒', '🍈'] : ['🍎', '🍌', '🍓', '🍋', '🍒', '🍌'])
-          .map(e => `<span>${e}</span>`).join('')}</div>` },
+      // 식탁 상판 위에만 과일을 올림
+      { x: 34, y: 41, w: 28, h: 11, hideWhen: () => GAME.done.fruits,
+        html: () => `<div class="table-fruits">${LEVELS[GAME.level].colors.flatMap(c => FRUITS[c]).map(f => `<span>${art(f.art, emo(f.emoji))}</span>`).join('')}</div>` },
     ],
     spots: [
-      { id: 'back', label: '거실', art: 'door', fb: doorFB, x: 3, y: 20, w: 12, h: 43, ax: 10, ay: 80, go: 'living' },
-      { id: 'fridge', label: '냉장고', art: 'fridge', x: 76, y: 14, w: 16, h: 56, ax: 76, ay: 86,
+      { id: 'back', label: '거실', x: 3, y: 20, ...DOOR, ax: 21, ay: 84, go: 'living' },
+      { id: 'fridge', label: '냉장고', art: 'fridge', x: 76, y: 14, w: 16, h: 56, ax: 73, ay: 90,
         fb: () => `<div class="fb-fridge"><i></i><i></i></div>`, act: () => doTask('fruits') },
     ],
-    npc: { id: 'dad', x: 62, y: 88 },
+    npc: { id: 'dad', x: 69, y: 94 },
   },
   playroom: {
-    name: '놀이방', bg: 'bg_playroom', task: 'blocks', npcId: 'sibling',
-    deco: `<div class="fb-bunting" style="left:18%;top:6%;width:40%;height:8%"></div>
-           <div class="fb-rug round" style="left:20%;top:72%;width:34%;height:18%"></div>
-           <span class="deco-emo" style="left:30%;top:46%;font-size:4em">🪁</span>`,
+    name: '놀이방', bg: 'bg_playroom', task: 'blocks',
+    deco: `<div class="fb-bunting" style="left:5%;top:0%;width:90%;height:10%"></div>
+           <div class="fb-shelf" style="left:58%;top:17%;width:34%;height:47%"><div>🚂 🧸</div><div>📚 📚</div><div>📚 📚</div></div>`,
     props: [
-      { art: 'toy_shelf', inBg: true, x: 58, y: 14, w: 34, h: 46,
-        fb: () => `<div class="fb-shelf"><div>🚂🧸</div><div>🎲📚</div><div>🪀🤖</div></div>` },
-      { art: 'toys_floor', x: 18, y: 74, w: 34, h: 14, hideWhen: () => GAME.done.blocks,
-        fb: () => `<div class="fb-scatter blocks">${['circle', 'square', 'triangle', 'circle', 'square', 'circle', 'square']
-          .filter(s => GAME.level === 2 || s !== 'triangle')
-          .map((s, i) => `<span style="left:${4 + i * 15}%;top:${(i % 2) * 40}%;transform:rotate(${(i * 37) % 50 - 25}deg)">${shapeSVG(s, BLOCK_COLORS[i % 5])}</span>`).join('')}</div>` },
+      { x: 18, y: 74, w: 34, h: 14, hideWhen: () => GAME.done.blocks,
+        html: () => scatter(['circle', 'square', 'triangle', 'circle', 'square', 'triangle', 'square']
+          .filter(s => LEVELS[GAME.level].shapes.includes(s))
+          .map((s, i) => shapeSVG(s, BLOCK_COLORS[i % 5])), 'blocks') },
     ],
     spots: [
-      { id: 'back', label: '거실', art: 'door', fb: doorFB, x: 3, y: 20, w: 12, h: 43, ax: 10, ay: 80, go: 'living' },
-      { id: 'basket', label: '블럭 바구니', art: null, x: 61, y: 56, w: 28, h: 15, ax: 70, ay: 88,
-        fb: () => `<div class="fb-baskets">${LEVELS[GAME.level].shapes.map(s => `<span>${art('basket', emo('🧺'))}${shapeSticker(s)}</span>`).join('')}</div>`,
+      { id: 'back', label: '거실', x: 3, y: 20, ...DOOR, ax: 21, ay: 84, go: 'living' },
+      { id: 'basket', label: '블럭 바구니', x: 61, y: 56, w: 28, h: 15, ax: 55, ay: 93,
+        fb: () => `<div class="scene-baskets">${LEVELS[GAME.level].shapes.map(s =>
+          `<span>${art('basket', '<span class="basket-fb"></span>')}${shapeSticker(s)}</span>`).join('')}</div>`,
         act: () => doTask('blocks') },
     ],
-    npc: { id: 'sibling', x: 50, y: 86 },
+    npc: { id: 'sibling', x: 50, y: 88 },
   },
 };
 
 // 각 활동 설명
 const TASKS = {
   laundry: {
-    scene: 'room', npc: 'mom',
-    hello: ['빨래 정리해주렴', '옷장을 눌러 봐. 큰 옷은 아빠 옷장에, 작은 옷은 네 옷장에 넣어 주렴.'],
-    again: '옷장을 누르면 계속 정리할 수 있어.',
-    thanks: () => `고마워~${callName()}`,
+    npc: 'mom',
+    hello: ['빨래 정리해 주렴.', '옷장을 눌러 봐. 큰 옷은 큰 옷장, 작은 옷은 작은 옷장이야.'],
+    again: '옷장을 누르면 이어서 정리할 수 있어.',
+    thanks: () => `고마워~ ${callName()}!`,
     doneTalk: '옷장이 아주 깔끔해졌어!',
   },
   fruits: {
-    scene: 'kitchen', npc: 'dad',
-    hello: ['과일 좀 정리해줄래?', '냉장고를 누르면 색깔 칸이 나와. 같은 색깔 과일끼리 넣어 줘.'],
-    again: '냉장고를 누르면 계속 정리할 수 있어.',
-    thanks: () => `고마워~${callName()}! 냉장고가 알록달록 예쁘다.`,
+    npc: 'dad',
+    hello: ['과일 좀 정리해 줄래?', '냉장고를 눌러 봐. 같은 색깔 과일끼리 넣어 줘.'],
+    again: '냉장고를 누르면 이어서 정리할 수 있어.',
+    thanks: () => `고마워~ ${callName()}! 냉장고가 알록달록 예쁘다.`,
     doneTalk: '과일이 색깔별로 잘 들어갔네!',
   },
   blocks: {
-    scene: 'playroom', npc: 'sibling',
-    hello: ['장난감 정리를 도와줘', '바구니를 누르면 모양 스티커가 붙어 있어. 같은 모양 블럭끼리 넣자!'],
-    again: '바구니를 누르면 계속 정리할 수 있어.',
-    thanks: () => `고마워~${callName()}! 놀이방이 넓어졌어.`,
+    npc: 'sibling',
+    hello: ['장난감 정리를 도와줘.', '바구니를 눌러 봐. 같은 모양 블럭끼리 넣자!'],
+    again: '바구니를 누르면 이어서 정리할 수 있어.',
+    thanks: () => `고마워~ ${callName()}! 놀이방이 넓어졌어.`,
     doneTalk: '블럭이 모양별로 쏙쏙 들어갔어!',
   },
 };
 const TASK_ORDER = ['laundry', 'fruits', 'blocks'];
+const TASK_SCENE = { laundry: 'room', fruits: 'kitchen', blocks: 'playroom' };
 
 /* ---------- 분류 활동 만들기 ---------- */
 function buildTask(key) {
@@ -218,17 +356,18 @@ function buildTask(key) {
       const pic = art(c.art, emo(c.emoji));
       const folded = art(c.art + '_folded', pic);
       items.push({ id: t + '-big', name: '큰 ' + c.name, bin: 'big', html: pic, miniHTML: folded, scale: 1 });
-      items.push({ id: t + '-small', name: '작은 ' + c.name, bin: 'small', html: pic, miniHTML: folded, scale: 0.55 });
+      items.push({ id: t + '-small', name: '작은 ' + c.name, bin: 'small', html: pic, miniHTML: folded, scale: 0.58 });
     });
     return {
       kind: 'closet', motion: 'fold',
-      title: '👕 빨래 정리하기 — 크기에 따라 나누어요',
-      hint: '옷을 먼저 누르고, 알맞은 옷장을 눌러요. 큰 옷은 아빠 옷장, 작은 옷은 내 옷장!',
+      title: '빨래 정리하기 · 크기로 나눠요',
+      hint: '큰 옷은 큰 옷장, 작은 옷은 작은 옷장에 넣어요.',
+      say: '빨래 정리하기. 큰 옷은 큰 옷장, 작은 옷은 작은 옷장에 넣어요. 옷을 누르고 옷장을 눌러요. 끌어다 놓아도 돼요.',
       pickFirst: '먼저 아래에서 옷을 하나 골라요.',
-      wrongMsg: '음… 크기를 다시 살펴볼까? 🤔',
+      hintFor: it => it.bin === 'big' ? '큰 옷은 큰 옷장이에요.' : '작은 옷은 작은 옷장이에요.',
       bins: [
-        { id: 'big', label: '아빠 옷장 (큰 옷장)', cls: 'big', look: art('closet_big', '<div class="closet-fb big"><span class="rod"></span></div>', 'bin-img') },
-        { id: 'small', label: '내 옷장 (작은 옷장)', cls: 'small', look: art('closet_small', '<div class="closet-fb small"><span class="rod"></span></div>', 'bin-img') },
+        { id: 'big', label: '큰 옷장 (아빠)', cls: 'big', look: art('closet_big', '<span class="closet-fb big"><span class="rod"></span></span>', 'bin-img') },
+        { id: 'small', label: '작은 옷장 (나)', cls: 'small', look: art('closet_small', '<span class="closet-fb small"><span class="rod"></span></span>', 'bin-img') },
       ],
       items: shuffle(items), placed: {},
     };
@@ -239,11 +378,13 @@ function buildTask(key) {
       items.push({ id: `${col}-${i}`, name: f.name, bin: col, html: art(f.art, emo(f.emoji)), scale: 0.9 })));
     return {
       kind: 'fridge', motion: 'drop',
-      title: '🍎 과일 정리하기 — 색깔에 따라 나누어요',
-      hint: '과일을 먼저 누르고, 같은 색깔 칸을 눌러요. 아래 과일은 옆으로 밀어서 더 볼 수 있어요.',
+      title: '과일 정리하기 · 색깔로 나눠요',
+      hint: '같은 색깔 과일끼리 냉장고 칸에 넣어요.',
+      say: '과일 정리하기. 같은 색깔 과일끼리 냉장고 칸에 넣어요. 아래 과일은 옆으로 넘겨서 더 볼 수 있어요.',
       pickFirst: '먼저 아래에서 과일을 하나 골라요.',
-      wrongMsg: '음… 과일 색깔을 다시 볼까? 🤔',
-      bins: L.colors.map(c => ({ id: c, label: COLOR_BINS[c].label, cls: 'shelf',
+      hintFor: it => `${it.name}${hasBatchim(it.name) ? '은' : '는'} ${COLOR_BINS[it.bin].label}이에요.`,
+      // 냉장고 세 칸을 모두 보여 주고, 이번에 안 쓰는 칸은 꺼 둠
+      bins: FRIDGE_ROWS.map(c => ({ id: c, label: COLOR_BINS[c].label, cls: 'shelf row-' + c, off: !L.colors.includes(c),
         look: `<span class="shelf-tag" style="--c:${COLOR_BINS[c].color}"></span>` })),
       items: shuffle(items), placed: {},
     };
@@ -253,34 +394,36 @@ function buildTask(key) {
     L.shapes.forEach((s, si) => {
       for (let i = 0; i < L.blocksPerShape; i++) {
         const color = BLOCK_COLORS[(i + si * 2) % BLOCK_COLORS.length];
-        items.push({ id: `${s}-${i}`, name: SHAPE_BINS[s].label.replace(' 바구니', ' 블럭'), bin: s, html: shapeSVG(s, color), scale: 0.8 });
+        items.push({ id: `${s}-${i}`, name: SHAPE_BINS[s].item, bin: s, html: shapeSVG(s, color), scale: 0.8 });
       }
     });
     return {
       kind: 'basket', motion: 'drop',
-      title: '🧩 블럭 정리하기 — 모양에 따라 나누어요',
-      hint: '블럭을 먼저 누르고, 같은 모양 스티커가 붙은 바구니를 눌러요.',
+      title: '블럭 정리하기 · 모양으로 나눠요',
+      hint: '바구니에 붙은 모양과 같은 블럭을 넣어요.',
+      say: '블럭 정리하기. 바구니에 붙은 모양과 같은 블럭을 넣어요. 색깔이 아니라 모양을 봐요.',
       pickFirst: '먼저 아래에서 블럭을 하나 골라요.',
-      wrongMsg: '음… 바구니 스티커 모양과 비교해 볼까? 🤔',
+      hintFor: it => `${it.name}${hasBatchim(it.name) ? '은' : '는'} ${SHAPE_BINS[it.bin].label}에 넣어요.`,
       bins: L.shapes.map(s => ({ id: s, label: SHAPE_BINS[s].label,
-        look: `${art('basket', '<div class="basket-fb"></div>', 'bin-img')}${shapeSticker(s)}` })),
+        look: `${art('basket', '<span class="basket-fb"></span>', 'bin-img')}${shapeSticker(s)}` })),
       items: shuffle(items), placed: {},
     };
   }
   if (key === 'gifts') {
     const items = [];
-    L.patterns.forEach((p, pi) => {
+    L.patterns.forEach(p => {
       for (let i = 0; i < L.giftsPerPattern; i++) {
-        const color = GIFT_COLORS[(i * 2 + pi) % GIFT_COLORS.length];
+        const color = GIFT_COLORS[i % GIFT_COLORS.length];   // 무늬마다 같은 색을 써서 색으로 맞힐 수 없게
         items.push({ id: `${p}-${i}`, name: PATTERN_BINS[p].label + ' 선물', bin: p, pattern: p, color, html: giftSVG(p, color), scale: 0.9 });
       }
     });
     return {
       kind: 'gift', motion: 'drop',
-      title: '🎁 선물 모으기 — 포장 무늬에 따라 나누어요',
-      hint: '선물을 먼저 누르고, 같은 무늬 자리를 눌러요. 다 모으면 선물을 열 수 있어요!',
+      title: '선물 모으기 · 무늬로 나눠요',
+      hint: '포장 무늬가 같은 선물끼리 모아요. 색깔은 달라도 괜찮아요.',
+      say: '선물 모으기. 포장 무늬가 같은 선물끼리 모아요. 색깔은 달라도 괜찮아요.',
       pickFirst: '먼저 아래에서 선물을 하나 골라요.',
-      wrongMsg: '음… 포장 무늬를 다시 살펴볼까? 🤔',
+      hintFor: it => `${PATTERN_BINS[it.bin].label}를 찾아봐요.`,
       bins: L.patterns.map(p => ({ id: p, label: PATTERN_BINS[p].label, look: patternSwatch(p) })),
       items: shuffle(items), placed: {},
     };
@@ -304,21 +447,22 @@ function enterScene(id, from) {
   GAME.guide = null;
   const view = $('#view');
   const bgOn = hasArt(S.bg);
-  view.className = 'view scene-' + id + (hasArt(S.bg) ? ' has-bg' : '');
+  view.className = 'view scene-' + id + (bgOn ? ' has-bg' : '');
   view.innerHTML = `
-    <div class="bg">${hasArt(S.bg) ? imgTag(S.bg, 'bg-img') : '<div class="fb-wall"></div><div class="fb-floor"></div>'}</div>
-    <div class="deco">${hasArt(S.bg) ? '' : S.deco}</div>
+    <div class="bg">${bgOn ? imgTag(S.bg, 'bg-img') : '<div class="fb-wall"></div><div class="fb-floor"></div>'}</div>
+    <div class="deco">${bgOn ? '' : S.deco}</div>
     <div class="floor-hit"></div>
-    ${S.props.map((p, i) => `<div class="prop" data-i="${i}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%">${p.inBg ? (bgOn ? '' : p.fb()) : art(p.art, p.fb())}</div>`).join('')}
+    ${S.props.map((p, i) => `<div class="prop" data-i="${i}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%">${p.html()}</div>`).join('')}
     ${S.spots.map(s => `
-      <button class="spot spot-${s.id}" data-id="${s.id}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%">
-        <span class="spot-art">${s.go ? (bgOn ? '' : s.fb()) : art(s.art, s.fb ? s.fb() : '')}</span>
+      <button class="spot spot-${s.id} ${s.go ? 'spot-door' : ''}" data-id="${s.id}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%"
+              aria-label="${s.go ? s.label + '(으)로 가기' : s.label}">
+        <span class="spot-art">${s.go ? (bgOn ? '' : doorFB()) : (s.art ? art(s.art, s.fb()) : s.fb())}</span>
         <span class="spot-label">${s.label}</span>
-        <span class="guide-arrow">▼</span>
+        <span class="guide-arrow" aria-hidden="true">▼</span>
       </button>`).join('')}
     <div class="npc" style="left:${S.npc.x}%;top:${S.npc.y}%;height:${NPCS[S.npc.id].h}%">${npcHTML(S.npc.id)}</div>
     <div class="hero"><div class="hero-body">${heroHTML(GAME.hero)}</div><div class="nametag">${GAME.name}</div></div>
-    <div class="scene-banner">${S.name}</div>`;
+    <div class="scene-banner" aria-hidden="true">${S.name}</div>`;
 
   // 들어온 문 앞에 서기
   const entry = from && S.spots.find(s => s.go === from);
@@ -332,7 +476,7 @@ function enterScene(id, from) {
     const r = view.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width * 100;
     const y = (e.clientY - r.top) / r.height * 100;
-    walkTo(clamp(x, 4, 96), clamp(y, 70, 95));
+    walkTo(clamp(x, 4, 96), clamp(y, 72, 96));
   });
   $$('.spot', view).forEach(b => b.addEventListener('click', () => useSpot(b.dataset.id)));
 
@@ -348,6 +492,7 @@ function refreshScene() {
     el.classList.toggle('hidden', !!(s.show && !s.show()));
     el.classList.toggle('guided', GAME.guide === s.id);
   });
+  view.classList.toggle('has-guide', !!GAME.guide);
 }
 function setGuide(id) { GAME.guide = id; refreshScene(); }
 
@@ -367,7 +512,7 @@ function walkTo(x, y) {
   const token = ++GAME.walkToken;
   const dx = x - GAME.pos.x, dy = y - GAME.pos.y;
   const dist = Math.hypot(dx, dy * 0.7);
-  const ms = Math.max(120, dist * 24);
+  const ms = REDUCE_MOTION() ? 120 : Math.max(120, dist * 22);
   if (Math.abs(dx) > 0.5) h.classList.toggle('flip', dx < 0);
   h.style.transition = `left ${ms}ms linear, top ${ms}ms linear`;
   h.classList.add('walking');
@@ -383,15 +528,16 @@ function walkTo(x, y) {
 async function useSpot(id) {
   if (GAME.busy) return;
   const s = SCENES[GAME.scene].spots.find(x => x.id === id);
-  if (!s) return;
+  if (!s || (s.show && !s.show())) return;
+  GAME.busy = true;            // 두 번 눌러도 한 번만
   const arrived = await walkTo(s.ax, s.ay);
-  if (!arrived || GAME.busy) return;
+  if (!arrived) { GAME.busy = false; return; }
   if (s.go) {
-    GAME.busy = true;
     await fadeTo(() => enterScene(s.go, GAME.scene));
     GAME.busy = false;
     return;
   }
+  GAME.busy = false;
   if (s.act) s.act();
 }
 
@@ -412,39 +558,34 @@ function npcShow(on = true) {
   if (n) n.classList.toggle('show', on);
 }
 
+// 대화 한 줄: 얼굴·이름·대사 + [다시 듣기] [좋아요]
 function talk(who, text) {
   return new Promise(res => {
     const d = $('#dialog');
     const n = NPCS[who];
     $('.dlg-face', d).innerHTML = npcHTML(who);
+    $('.dlg-face', d).classList.toggle('is-guide', who === 'guide');
     $('.dlg-name', d).textContent = n.name;
     $('.dlg-text', d).textContent = text;
     d.classList.add('show');
     speak(text);
-    const done = () => {
-      d.removeEventListener('click', done);
-      document.removeEventListener('keydown', key);
+    const ok = $('.dlg-ok', d), listen = $('.dlg-listen', d);
+    listen.onclick = () => speak(text);
+    let ready = false;
+    setTimeout(() => { ready = true; }, 350);      // 연속으로 눌러 대사를 건너뛰지 않게
+    ok.onclick = () => {
+      if (!ready) return;
+      ok.onclick = null;
       d.classList.remove('show');
-      setTimeout(res, 180);
+      setTimeout(res, 200);
     };
-    const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(); } };
-    setTimeout(() => { d.addEventListener('click', done); document.addEventListener('keydown', key); }, 350);
+    setTimeout(() => ok.focus({ preventScroll: true }), 50);
   });
 }
 async function talks(who, lines) {
   GAME.busy = true;
   for (const l of lines) await talk(who, l);
   GAME.busy = false;
-}
-
-function speak(text) {
-  if (!GAME.sound || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}☀-➿~]/gu, ''));
-  u.lang = 'ko-KR';
-  u.rate = 0.95;
-  u.pitch = 1.1;
-  speechSynthesis.speak(u);
 }
 
 /* ---------- 장면에 들어왔을 때 ---------- */
@@ -454,11 +595,11 @@ async function onEnter(id) {
   if (id === 'living') return livingEnter();
   const taskKey = SCENES[id].task;
   const T = TASKS[taskKey];
-  if (GAME.done[taskKey]) { setGuide('back'); return; }
   npcShow(true);
+  if (GAME.done[taskKey]) { setGuide('back'); return; }
   if (!GAME.met[taskKey]) {
     GAME.met[taskKey] = true;
-    await wait(350);
+    await wait(300);
     await talks(T.npc, T.hello);
   }
   setGuide(SCENES[id].spots.find(s => s.act).id);
@@ -468,8 +609,8 @@ async function livingEnter() {
   if (!GAME.met.intro) {
     GAME.met.intro = true;
     await talks('guide', [
-      `${callName()}, 우리 집에 온 걸 환영해! 🏠`,
-      '집 안 곳곳이 어질러져 있어. 문을 눌러서 방, 주방, 놀이방으로 가 보자!',
+      `${callName()}, 우리 집에 온 걸 환영해!`,
+      '반짝이는 문을 눌러서 가 보자.',
     ]);
   }
   if (GAME.stickers >= 3 && !GAME.giftSorted) {
@@ -478,14 +619,15 @@ async function livingEnter() {
     if (!GAME.met.gift) {
       GAME.met.gift = true;
       await talks('mom', [
-        `칭찬 스티커를 3개나 모았구나! 정말 대단해, ${callName()}!`,
+        `칭찬 스티커를 3장이나 모았구나! 정말 대단해, ${callName()}!`,
         '엄마가 선물을 준비했어. 선물을 눌러 봐.',
-        '같은 포장 무늬 선물끼리 모아 주면 선물을 열 수 있단다.',
+        '같은 포장 무늬 선물끼리 모아 주면 열 수 있단다.',
       ]);
     }
     setGuide('gifts');
     return;
   }
+  // 아직 안 한 곳 중 첫 번째 문만 반짝 (방 → 주방 → 놀이방)
   const next = TASK_ORDER.find(k => !GAME.done[k]);
   const door = { laundry: 'toRoom', fruits: 'toKitchen', blocks: 'toPlay' }[next];
   if (door) setGuide(door);
@@ -506,11 +648,12 @@ async function doTask(key) {
   GAME.done[key] = true;
   refreshScene();
   npcShow(true);
+  GAME.busy = true;
   await talk(T.npc, T.thanks());
-  await giveSticker();
+  await giveSticker(key);
   GAME.busy = false;
   if (GAME.stickers >= 3) {
-    await talks(T.npc, ['우와, 칭찬 스티커를 3개 다 모았네!', '거실로 가 보자. 엄마가 기다리고 계셔!']);
+    await talks(T.npc, ['우와, 칭찬 스티커를 3장 다 모았네!', '거실로 가 보자. 엄마가 기다리고 계셔!']);
   } else {
     await talks('guide', ['거실로 가서 다른 곳도 정리해 볼까?']);
   }
@@ -524,11 +667,13 @@ function renderHUD() {
   $('#hud-level').textContent = LEVELS[GAME.level].label;
   $('#hud-stickers').innerHTML = [0, 1, 2].map(i =>
     `<span class="slot ${i < GAME.stickers ? 'got' : ''}">${i < GAME.stickers ? stickerHTML() : ''}</span>`).join('');
-  $('#btn-sound').textContent = GAME.sound ? '🔊' : '🔈';
+  $('#hud-stickers').setAttribute('aria-label', `칭찬 스티커 ${GAME.stickers}장`);
 }
 
-async function giveSticker() {
-  GAME.stickers++;
+async function giveSticker(key) {
+  if (GAME.stickerFrom[key]) return;       // 같은 곳에서 두 번 받지 않게
+  GAME.stickerFrom[key] = true;
+  GAME.stickers = Object.keys(GAME.stickerFrom).length;
   const big = document.createElement('div');
   big.className = 'big-sticker';
   big.innerHTML = `<div class="bs-art">${stickerHTML()}</div><div class="bs-text">칭찬 스티커!</div>`;
@@ -539,19 +684,22 @@ async function giveSticker() {
   const slot = $$('#hud-stickers .slot')[GAME.stickers - 1];
   const a = $('.bs-art', big).getBoundingClientRect(), b = slot.getBoundingClientRect();
   $('.bs-text', big).style.opacity = 0;
-  await $('.bs-art', big).animate([
-    { transform: 'translate(0,0) scale(1)' },
-    { transform: `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${b.width / a.width})` },
-  ], { duration: 700, easing: 'ease-in', fill: 'forwards' }).finished;
+  if (!REDUCE_MOTION()) {
+    await $('.bs-art', big).animate([
+      { transform: 'translate(0,0) scale(1)' },
+      { transform: `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${b.width / a.width})` },
+    ], { duration: 700, easing: 'ease-in', fill: 'forwards' }).finished;
+  }
   big.remove();
   renderHUD();
-  shake(slot, 'pop');
+  shake($$('#hud-stickers .slot')[GAME.stickers - 1], 'pop');
 }
 
 /* =========================================================
    4. 선물 분류 → 선물 열기 (보상 화면)
    ========================================================= */
 async function openGiftSort() {
+  if (GAME.busy) return;
   GAME.busy = true;
   setGuide(null);
   const task = getTask('gifts');
@@ -567,45 +715,52 @@ async function openGiftSort() {
 function showReward(task) {
   const box = $('#reward');
   const L = LEVELS[GAME.level];
-  const toys = shuffle(REWARD_TOYS), snacks = shuffle(REWARD_SNACKS);
-  let ti = 0, si = 0;
-  // 선물마다 장난감 1개 + 간식 1개
-  const gifts = L.patterns.flatMap(p => task.items.filter(i => i.pattern === p)).map(g => ({
-    ...g, contents: [toys[ti++ % toys.length], snacks[si++ % snacks.length]], opened: false,
+  const pool = shuffle(REWARDS);
+  // 선물 하나에 보물 하나
+  const gifts = L.patterns.flatMap(p => task.items.filter(i => i.pattern === p)).map((g, i) => ({
+    ...g, content: pool[i % pool.length], opened: false,
   }));
+  GAME.treasures = [];
   box.innerHTML = `
     <div class="confetti-layer"></div>
-    <h2 class="rw-title">🎁 선물을 눌러서 열어 보세요!</h2>
+    <div class="rw-head">
+      <h2 class="rw-title">선물을 눌러서 열어 보세요!</h2>
+      <button class="round-btn rw-listen" aria-label="다시 듣기"><span class="rb-ico" aria-hidden="true">🔈</span><span class="rb-txt">다시 듣기</span></button>
+    </div>
     <div class="rw-groups">
       ${L.patterns.map(p => `
         <div class="rw-group"><div class="rw-mat">${patternSwatch(p)}<span>${PATTERN_BINS[p].label}</span></div>
           <div class="rw-gifts">${gifts.filter(g => g.pattern === p).map(g =>
-            `<button class="rw-gift" data-id="${g.id}">${giftSVG(g.pattern, g.color)}</button>`).join('')}</div>
+            `<button class="rw-gift" data-id="${g.id}" aria-label="${g.name} 열기">${giftSVG(g.pattern, g.color)}</button>`).join('')}</div>
         </div>`).join('')}
     </div>
-    <div class="rw-shelf"><span class="rw-shelf-title">내 보물</span><div class="rw-items"></div></div>
+    <div class="rw-shelf"><span class="rw-shelf-title">내 보물</span><div class="rw-items" aria-live="polite"></div></div>
     <div class="rw-final hidden"></div>`;
   showScreen('reward');
   speak('선물을 눌러서 열어 보세요!');
+  $('.rw-listen', box).onclick = () => speak('선물을 눌러서 열어 보세요! 열린 보물은 아래 내 보물에 모여요.');
 
+  let opening = false;
   $$('.rw-gift', box).forEach(btn => btn.onclick = async () => {
     const g = gifts.find(x => x.id === btn.dataset.id);
-    if (g.opened) return;
+    if (g.opened || opening) return;
     g.opened = true;
+    opening = true;
     btn.classList.add('opening');
+    btn.setAttribute('aria-label', `${g.name} (열었어요)`);
     SFX.open();
-    await wait(650);
+    await wait(REDUCE_MOTION() ? 50 : 600);
     btn.classList.add('opened');
-    const from = btn.getBoundingClientRect();
-    for (const [k, it] of g.contents.entries()) {
-      popItem(it, from, k);
-      await wait(260);
-    }
-    if (gifts.every(x => x.opened)) setTimeout(finale, 1500);
+    GAME.treasures.push(g.content);
+    speak(g.content.name);
+    await popItem(g.content, btn.getBoundingClientRect());
+    opening = false;
+    if (gifts.every(x => x.opened)) setTimeout(finale, 900);
   });
+  setTimeout(() => $('.rw-gift', box).focus({ preventScroll: true }), 300);
 }
 
-async function popItem(it, from, k) {
+async function popItem(it, from) {
   const shelf = $('#reward .rw-items');
   const slot = document.createElement('div');
   slot.className = 'rw-item';
@@ -613,24 +768,23 @@ async function popItem(it, from, k) {
   slot.style.visibility = 'hidden';
   shelf.appendChild(slot);
   shelf.scrollLeft = shelf.scrollWidth;
-  const to = $('.rw-item-art', slot).getBoundingClientRect();
-  const f = document.createElement('div');
-  f.className = 'flyer pop-flyer';
-  f.innerHTML = art(it.art, emo(it.emoji));
-  const size = to.width;
-  Object.assign(f.style, { left: (from.left + from.width / 2 - size / 2) + 'px', top: (from.top + from.height * 0.3) + 'px',
-                           width: size + 'px', height: size + 'px', fontSize: getComputedStyle($('.rw-item-art', slot)).fontSize });
-  document.body.appendChild(f);
-  const side = k === 0 ? -1 : 1;
-  const tx = to.left - (from.left + from.width / 2 - size / 2);
-  const ty = to.top - (from.top + from.height * 0.3);
-  await f.animate([
-    { transform: 'translate(0,0) scale(.2)', opacity: 0 },
-    { transform: `translate(${side * 50}px,-140px) scale(2.2) rotate(${side * 12}deg)`, opacity: 1, offset: 0.35 },
-    { transform: `translate(${side * 50}px,-120px) scale(2) rotate(0)`, offset: 0.6 },
-    { transform: `translate(${tx}px,${ty}px) scale(1)` },
-  ], { duration: 1300, easing: 'ease-in-out', fill: 'forwards' }).finished;
-  f.remove();
+  if (!REDUCE_MOTION()) {
+    const to = $('.rw-item-art', slot).getBoundingClientRect();
+    const f = document.createElement('div');
+    f.className = 'flyer pop-flyer';
+    f.innerHTML = art(it.art, emo(it.emoji));
+    const size = to.width;
+    const x0 = from.left + from.width / 2 - size / 2, y0 = from.top + from.height * 0.3;
+    Object.assign(f.style, { left: x0 + 'px', top: y0 + 'px', width: size + 'px', height: size + 'px', fontSize: (size * 0.8) + 'px' });
+    document.body.appendChild(f);
+    await f.animate([
+      { transform: 'translate(0,0) scale(.2)', opacity: 0 },
+      { transform: 'translate(0,-120px) scale(2.2)', opacity: 1, offset: 0.35 },
+      { transform: 'translate(0,-110px) scale(2)', offset: 0.6 },
+      { transform: `translate(${to.left - x0}px,${to.top - y0}px) scale(1)` },
+    ], { duration: 1200, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    f.remove();
+  }
   slot.style.visibility = '';
   slot.classList.add('pop');
 }
@@ -638,27 +792,32 @@ async function popItem(it, from, k) {
 function finale() {
   const box = $('#reward');
   const fin = $('.rw-final', box);
-  const items = $$('.rw-item', box).length;
   const other = GAME.level === 1 ? 2 : 1;
   fin.innerHTML = `
-    <div class="fin-card">
-      <div class="fin-hero">${heroHTML(GAME.hero)}</div>
-      <h2>🎉 ${callName()}, 정리 대장 최고!</h2>
-      <p>빨래, 과일, 블럭, 선물까지 모두 기준에 맞게 나누었어요.<br>선물 ${items}개를 받았어요!</p>
-      <div class="fin-stickers">${stickerHTML()}${stickerHTML()}${stickerHTML()}</div>
+    <div class="fin-card" role="dialog" aria-labelledby="fin-h">
+      <div class="fin-top">
+        <div class="fin-hero">${heroHTML(GAME.hero)}</div>
+        <div class="fin-text">
+          <p class="fin-name">${GAME.name}</p>
+          <h2 id="fin-h">같은 것끼리 척척 모았구나!</h2>
+          <div class="fin-stickers" aria-label="칭찬 스티커 3장">${stickerHTML()}${stickerHTML()}${stickerHTML()}</div>
+          <div class="fin-treasures" aria-label="받은 보물">${GAME.treasures.map(t => `<span title="${t.name}">${art(t.art, emo(t.emoji))}</span>`).join('')}</div>
+        </div>
+      </div>
       <div class="fin-btns">
-        <button class="btn" id="fin-again">한 번 더 하기</button>
-        <button class="btn btn-main" id="fin-other">${LEVELS[other].label} ${other === 2 ? '도전하기' : '해 보기'}</button>
-        <button class="btn" id="fin-home">처음 화면</button>
+        <button class="btn btn-main" id="fin-again">한 번 더<small>별명·캐릭터 그대로, ${LEVELS[GAME.level].label}</small></button>
+        <button class="btn btn-soft" id="fin-other">${LEVELS[other].label} 해 보기<small>${LEVELS[other].desc}</small></button>
+        <button class="btn" id="fin-home">처음으로<small>별명부터 새로</small></button>
       </div>
     </div>`;
   fin.classList.remove('hidden');
-  confetti($('.confetti-layer', box));
+  if (!REDUCE_MOTION()) confetti($('.confetti-layer', box));
   SFX.clear();
-  speak(`${callName()}, 정리 대장 최고!`);
+  speak(`${callName()}, 같은 것끼리 척척 모았구나!`);
   $('#fin-again').onclick = () => startGame();
   $('#fin-other').onclick = () => { GAME.level = other; startGame(); };
-  $('#fin-home').onclick = () => showScreen('title');
+  $('#fin-home').onclick = () => { resetAll(); showScreen('title'); };
+  $('#fin-again').focus({ preventScroll: true });
 }
 
 function confetti(layer) {
@@ -670,13 +829,13 @@ function confetti(layer) {
 /* =========================================================
    5. 키보드 (화살표로 걷기, Enter로 가까운 곳 누르기)
    ========================================================= */
-const keysDown = new Set();
 document.addEventListener('keydown', e => {
   if (!$('#game').classList.contains('active') || GAME.busy || $('.modal')) return;
+  if (e.target.closest && e.target.closest('button, input')) return;   // 버튼에 포커스가 있으면 버튼이 처리
   const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (dir) {
     e.preventDefault();
-    walkTo(clamp(GAME.pos.x + dir[0] * 5, 4, 96), clamp(GAME.pos.y + dir[1] * 4, 70, 95));
+    walkTo(clamp(GAME.pos.x + dir[0] * 5, 4, 96), clamp(GAME.pos.y + dir[1] * 4, 72, 96));
   } else if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     const spots = SCENES[GAME.scene].spots.filter(s => !(s.show && !s.show()));
@@ -689,14 +848,27 @@ document.addEventListener('keydown', e => {
    시작!
    ========================================================= */
 window.addEventListener('resize', fitStage);
+window.visualViewport && window.visualViewport.addEventListener('resize', fitStage);
 window.addEventListener('DOMContentLoaded', async () => {
   fitStage();
   resetProgress();
-  await preloadArt();
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.classList.add('reduce-motion');
+  await preloadArt((n, all) => { $('#load-fill').style.width = (n / all * 100) + '%'; });
   setupStart();
   $('#loading').remove();
+  setSound(true);
   showScreen('title');
 
-  $('#btn-sound').onclick = () => { GAME.sound = !GAME.sound; if (!GAME.sound) speechSynthesis?.cancel(); renderHUD(); };
-  $('#btn-home').onclick = () => { if (confirm('처음 화면으로 갈까요? 지금까지 한 정리는 사라져요.')) { speechSynthesis?.cancel(); showScreen('title'); } };
+  const toggleSound = () => setSound(!GAME.sound);
+  $('#btn-sound').onclick = toggleSound;
+  $('#btn-sound-corner').onclick = toggleSound;
+  $('#btn-home').onclick = async () => {
+    if (GAME.busy && $('.modal')) return;
+    const started = Object.keys(GAME.done).length || Object.keys(GAME.met).length > 1 || Object.keys(GAME.tasks).length;
+    if (started && !(await askBox('처음 화면으로 갈까요?<br>지금까지 정리한 것은 사라져요.', '네, 처음으로', '아니요, 계속할래요'))) return;
+    speechSynthesis?.cancel();
+    $('#dialog').classList.remove('show');
+    resetAll();
+    showScreen('title');
+  };
 });
