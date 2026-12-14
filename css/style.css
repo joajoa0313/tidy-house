@@ -140,8 +140,9 @@ button:disabled { cursor: default; }
 .nametag.big { font-size: 2em; margin-top: .5em; }
 
 /* ---------- 4. 수준 ---------- */
-#level-screen { background: var(--cream); text-align: center; padding-top: 2.4em; }
-#level-screen .card-head h2 { font-size: 2.8em; }
+#teacher-screen { background: var(--cream); }
+#teacher-screen.active { display: flex; align-items: center; justify-content: center; }
+
 .levels { display: flex; gap: 2.4em; justify-content: center; margin: 1.4em 0 .6em; }
 .level-card {
   position: relative; width: 30em; height: 20em; border-radius: 1.8em; padding: 1.4em;
@@ -168,7 +169,7 @@ button:disabled { cursor: default; }
   min-height: var(--tap);
 }
 .motion-toggle[aria-pressed="true"] { border-style: solid; border-color: var(--sel); background: var(--soft); }
-#level-screen .row-btns { margin-top: .8em; }
+
 
 /* ---------- 5. 게임 화면 ---------- */
 .hud {
@@ -560,3 +561,36 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 .crop-body .avatar { height: 108%; margin: -4% 0 0 50%; transform: translateX(-50%); }
 /* 꾸민 캐릭터는 판 위아래 여백만큼 키워서 그림 캐릭터와 크기를 맞춤 */
 .hero-body .avatar, .maker-preview .avatar, .name-preview .avatar, .fin-hero .avatar, .title-hero .avatar { transform: scale(1.12); transform-origin: 50% 91%; }
+
+/* ---------- 선생님 설정 ---------- */
+.teacher-btn {
+  min-height: var(--tap); font: inherit; font-size: 1.4em; padding: .3em 1em; border-radius: 2em; cursor: pointer;
+  background: rgba(255,254,250,.92); color: var(--ink); border: .12em solid var(--line); box-shadow: 0 .15em 0 var(--line);
+}
+.title-setting {
+  margin: .9em 0 0; font-size: 1.4em; display: inline-block; padding: .25em .9em; border-radius: 1em;
+  background: rgba(255,254,250,.85); border: .1em solid var(--line);
+}
+.teacher-card {
+  width: 64em; background: var(--card); border: .2em solid var(--line); border-radius: 1.8em;
+  padding: 1em 2.6em 1.2em; box-shadow: 0 .5em 1.6em rgba(73,53,45,.12); text-align: center;
+}
+.teacher-card h2 { font-size: 2.4em; margin: 0; }
+.teacher-card .note.small { text-align: center; margin: .2em 0 .6em; }
+.set-title { font-size: 1.6em; text-align: left; margin: .3em 0 0; }
+.teacher-card .levels { margin: .3em 0 .7em; }
+.teacher-card .level-card { font-size: .62em; }
+.set-rows { display: flex; flex-direction: column; gap: .6em; margin-bottom: 1em; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .4em 1.2em; border: .12em solid var(--line); border-radius: 1em; background: #fff; }
+.set-name { font-size: 1.6em; text-align: left; }
+.set-name small { display: block; font-size: .7em; opacity: .75; }
+.switch {
+  position: relative; flex: none; width: 6em; height: 3.2em; min-height: var(--tap); border-radius: 2em; cursor: pointer;
+  background: #ddd3c6; border: .12em solid var(--line); font: inherit;
+}
+.switch b { position: absolute; top: .3em; left: .3em; width: 2.4em; height: 2.4em; border-radius: 50%; background: #fff; box-shadow: 0 .1em .3em rgba(0,0,0,.25); transition: left .15s; }
+.switch::after { content: '끔'; position: absolute; right: .7em; top: 50%; transform: translateY(-50%); font-size: 1.1em; }
+.switch[aria-checked="true"] { background: var(--sel); border-color: var(--sel); color: #fff; }
+.switch[aria-checked="true"] b { left: 3.3em; }
+.switch[aria-checked="true"]::after { content: '켬'; right: auto; left: .8em; }
+.switch:focus-visible, .teacher-btn:focus-visible { outline: .25em solid var(--sel); outline-offset: .15em; }

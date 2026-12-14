@@ -13,16 +13,16 @@
       <div class="load-bar"><i id="load-fill"></i></div>
     </div>
 
-    <!-- 소리 켜기/끄기 (시작~수준 화면 오른쪽 위) -->
-    <button id="btn-sound-corner" class="round-btn corner-btn" aria-pressed="true" aria-label="소리 끄기">
-      <span class="rb-ico" aria-hidden="true">🔊</span><span class="rb-txt">소리</span>
-    </button>
+    <!-- 선생님 설정 (시작 화면 오른쪽 위) -->
+    <button id="btn-teacher" class="teacher-btn corner-btn" aria-label="선생님 설정 열기">
+      <span aria-hidden="true">⚙️</span> 선생님 설정</button>
 
     <!-- 1. 시작 화면 -->
     <section id="title" class="screen" aria-labelledby="title-h">
       <div class="title-box">
         <h1 id="title-h" class="logo"><span class="logo-text">우리 집 정리 대장</span></h1>
         <button id="btn-start" class="btn btn-main btn-xl">시작하기 <span aria-hidden="true">▶</span></button>
+        <p id="title-setting" class="title-setting"></p>
       </div>
       <div id="title-hero" class="title-hero" aria-hidden="true"></div>
     </section>
@@ -67,7 +67,7 @@
         <div class="card name-card">
           <div class="card-head">
             <h2 id="name-h">이름 쓰기</h2>
-            <button class="round-btn listen-btn" data-say="이름 쓰기. 게임에서 불릴 이름을 써요. 다 썼으면 다음을 눌러요." aria-label="다시 듣기">
+            <button class="round-btn listen-btn" data-say="이름 쓰기. 게임에서 불릴 이름을 써요. 다 썼으면 게임 시작을 눌러요." aria-label="다시 듣기">
               <span class="rb-ico" aria-hidden="true">🔈</span><span class="rb-txt">다시 듣기</span></button>
           </div>
           <p class="note">게임에서 불릴 이름을 써요.</p>
@@ -75,37 +75,48 @@
           <p id="name-warn" class="warn" aria-live="polite"></p>
           <div class="row-btns center">
             <button id="btn-name-back" class="btn"><span aria-hidden="true">◀</span> 캐릭터 바꾸기</button>
-            <button id="btn-name" class="btn btn-main">다음 <span aria-hidden="true">▶</span></button>
+            <button id="btn-name" class="btn btn-main">게임 시작 <span aria-hidden="true">▶</span></button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 4. 수준 고르기 -->
-    <section id="level-screen" class="screen" aria-labelledby="level-h">
-      <div class="card-head center">
-        <h2 id="level-h" class="level-title">몇 가지로 나눠 볼까?</h2>
-        <button class="round-btn listen-btn" data-say="몇 가지로 나눠 볼까? 1수준은 두 가지로 나누기, 2수준은 세 가지로 나누기예요. 카드를 고르고 게임 시작을 눌러요." aria-label="다시 듣기">
-          <span class="rb-ico" aria-hidden="true">🔈</span><span class="rb-txt">다시 듣기</span></button>
-      </div>
-      <div class="levels" role="radiogroup" aria-label="수준 고르기">
-        <button class="level-card lv1" data-level="1" role="radio" aria-checked="false">
-          <span class="lv-check" aria-hidden="true">✓</span>
-          <span class="lv-badge">1수준</span>
-          <span class="lv-desc">두 가지로 나누기</span>
-          <span class="lv-pics" data-fruits="apple,banana"></span>
-        </button>
-        <button class="level-card lv2" data-level="2" role="radio" aria-checked="false">
-          <span class="lv-check" aria-hidden="true">✓</span>
-          <span class="lv-badge">2수준</span>
-          <span class="lv-desc">세 가지로 나누기</span>
-          <span class="lv-pics" data-fruits="apple,banana,green_apple"></span>
-        </button>
-      </div>
-      <button id="btn-motion" class="motion-toggle" aria-pressed="false">움직임 줄이기 <b>꺼짐</b></button>
-      <div class="row-btns center">
-        <button id="btn-level-back" class="btn"><span aria-hidden="true">◀</span> 이름 바꾸기</button>
-        <button id="btn-level-go" class="btn btn-main" disabled>게임 시작 <span aria-hidden="true">▶</span></button>
+    <!-- 선생님 설정: 수준, 소리, 움직임 줄이기 (이 컴퓨터에 저장) -->
+    <section id="teacher-screen" class="screen" aria-labelledby="teacher-h">
+      <div class="teacher-card">
+        <h2 id="teacher-h">⚙️ 선생님 설정</h2>
+        <p class="note small center">학생이 시작하기 전에 정해 주세요. 이 컴퓨터(브라우저)에 저장돼요.</p>
+
+        <h3 class="set-title">수준</h3>
+        <div class="levels" role="radiogroup" aria-label="수준">
+          <button class="level-card lv1" data-level="1" role="radio" aria-checked="false">
+            <span class="lv-check" aria-hidden="true">✓</span>
+            <span class="lv-badge">1수준</span>
+            <span class="lv-desc">두 가지로 나누기</span>
+            <span class="lv-pics" data-fruits="apple,banana"></span>
+          </button>
+          <button class="level-card lv2" data-level="2" role="radio" aria-checked="false">
+            <span class="lv-check" aria-hidden="true">✓</span>
+            <span class="lv-badge">2수준</span>
+            <span class="lv-desc">세 가지로 나누기</span>
+            <span class="lv-pics" data-fruits="apple,banana,green_apple"></span>
+          </button>
+        </div>
+
+        <div class="set-rows">
+          <div class="set-row">
+            <span class="set-name">소리 <small>읽어 주기·효과음</small></span>
+            <button id="set-sound" class="switch" role="switch" aria-checked="true" aria-label="소리"><b></b></button>
+          </div>
+          <div class="set-row">
+            <span class="set-name">움직임 줄이기 <small>흔들림·반짝임·색종이 효과를 줄여요</small></span>
+            <button id="set-motion" class="switch" role="switch" aria-checked="false" aria-label="움직임 줄이기"><b></b></button>
+          </div>
+        </div>
+
+        <div class="row-btns center">
+          <button id="btn-teacher-done" class="btn btn-main">저장하고 돌아가기</button>
+        </div>
       </div>
     </section>
 
@@ -120,8 +131,6 @@
         <div id="hud-place" class="hud-place" aria-live="polite"></div>
         <div class="hud-right">
           <span id="hud-level" class="hud-level"></span>
-          <button id="btn-sound" class="round-btn" aria-pressed="true" aria-label="소리 끄기">
-            <span class="rb-ico" aria-hidden="true">🔊</span><span class="rb-txt">소리</span></button>
           <button id="btn-home" class="round-btn" aria-label="처음으로">
             <span class="rb-ico" aria-hidden="true">🏠</span><span class="rb-txt">처음으로</span></button>
         </div>

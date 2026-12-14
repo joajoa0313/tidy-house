@@ -23,7 +23,6 @@ function resetProgress() {
 function resetAll() {
   resetProgress();
   GAME.name = '';
-  GAME.level = 0;
   GAME.hero = { preset: 'char_1', look: { ...LOOK_DEFAULT } };
   $('#name-input').value = '';
   $('#name-warn').textContent = '';
@@ -47,12 +46,13 @@ function fitStage() {
   st.style.fontSize = (w / 80) + 'px';
 }
 
-const PRE_GAME = ['title', 'name-screen', 'maker-screen', 'level-screen'];
+
 function showScreen(id) {
   speechSynthesis?.cancel();
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-  $('#btn-sound-corner').hidden = !PRE_GAME.includes(id);
-  const first = { 'name-screen': '#name-h', 'maker-screen': '#maker-h', 'level-screen': '#level-h' }[id];
+  $('#btn-teacher').hidden = id !== 'title';
+  if (id === 'title') showSettingNote();
+  const first = { 'name-screen': '#name-h', 'maker-screen': '#maker-h', 'teacher-screen': '#teacher-h' }[id];
   if (first) { const h = $(first); h.tabIndex = -1; h.focus({ preventScroll: true }); }
 }
 
@@ -60,13 +60,37 @@ function showScreen(id) {
 function setSound(on) {
   GAME.sound = on;
   if (!on) speechSynthesis?.cancel();
-  $$('#btn-sound, #btn-sound-corner').forEach(b => {
-    b.setAttribute('aria-pressed', on);
-    b.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
-    $('.rb-ico', b).textContent = on ? '🔊' : '🔇';
-    $('.rb-txt', b).textContent = on ? '소리 켬' : '소리 끔';
-    b.classList.toggle('muted', !on);
+}
+
+/* ---------- 선생님 설정 (수준·소리·움직임 줄이기, 브라우저에 저장) ---------- */
+const SETTING_KEY = 'tidy-house-settings';
+function loadSettings() {
+  let st = {};
+  try { st = JSON.parse(localStorage.getItem(SETTING_KEY)) || {}; } catch (e) {}
+  const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  GAME.level = st.level === 2 ? 2 : 1;
+  setSound(st.sound !== false);
+  document.body.classList.toggle('reduce-motion', st.motion ?? reduce);
+}
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTING_KEY, JSON.stringify({
+      level: GAME.level, sound: GAME.sound, motion: document.body.classList.contains('reduce-motion'),
+    }));
+  } catch (e) {}
+}
+function showSettingNote() {
+  const L = LEVELS[GAME.level];
+  $('#title-setting').textContent = `${L.label} · ${L.desc} · 소리 ${GAME.sound ? '켬' : '끔'}${document.body.classList.contains('reduce-motion') ? ' · 움직임 줄임' : ''}`;
+}
+function renderTeacher() {
+  $$('.level-card').forEach(c => {
+    const on = +c.dataset.level === GAME.level;
+    c.classList.toggle('on', on);
+    c.setAttribute('aria-checked', on);
   });
+  $('#set-sound').setAttribute('aria-checked', GAME.sound);
+  $('#set-motion').setAttribute('aria-checked', document.body.classList.contains('reduce-motion'));
 }
 function speak(text) {
   if (!GAME.sound || !window.speechSynthesis || !text) return;
@@ -117,7 +141,7 @@ function setupStart() {
 
   // ----- 이름 쓰기 -----
   const input = $('#name-input');
-  const goLevel = () => {
+  const goGame = () => {
     const v = input.value.replace(/\s+/g, ' ').trim();
     if (!v) {
       shake(input);
@@ -127,14 +151,12 @@ function setupStart() {
     }
     GAME.name = v;
     input.blur();
-    showScreen('level-screen');
-    renderLevels();
-    speak('몇 가지로 나눠 볼까? 카드를 고르고 게임 시작을 눌러요.');
+    startGame();
   };
-  $('#btn-name').onclick = goLevel;
+  $('#btn-name').onclick = goGame;
   $('#btn-name-back').onclick = () => { renderMaker(); showScreen('maker-screen'); };
   // 한글 조합 중 Enter 는 무시 (글자가 두 번 들어가지 않게)
-  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); goLevel(); } });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); goGame(); } });
   input.addEventListener('input', () => { $('#name-warn').textContent = ''; });
   // 화면 키보드가 올라오면 입력칸이 보이게
   input.addEventListener('focus', () => setTimeout(() => input.scrollIntoView({ block: 'center' }), 300));
@@ -155,27 +177,16 @@ function setupStart() {
     renderMaker();
   };
 
-  // ----- 수준 -----
+  // ----- 선생님 설정 -----
   $$('.lv-pics').forEach(p => p.innerHTML = p.dataset.fruits.split(',').map(f => {
     const fr = Object.values(FRUITS).flat().find(x => x.art === f);
     return `<span class="lv-fruit">${art(f, emo(fr.emoji))}</span>`;
   }).join(''));
-  $$('.level-card').forEach(c => c.onclick = () => {
-    GAME.level = +c.dataset.level;
-    renderLevels();
-    SFX.pick();
-    speak(`${LEVELS[GAME.level].label}, ${LEVELS[GAME.level].desc}`);
-  });
-  $('#btn-level-go').onclick = () => { if (GAME.level) startGame(); };
-  // 움직임 줄이기 (선생님 설정)
-  const syncMotion = () => {
-    const on = document.body.classList.contains('reduce-motion');
-    $('#btn-motion').setAttribute('aria-pressed', on);
-    $('#btn-motion b').textContent = on ? '켜짐' : '꺼짐';
-  };
-  $('#btn-motion').onclick = () => { document.body.classList.toggle('reduce-motion'); syncMotion(); };
-  syncMotion();
-  $('#btn-level-back').onclick = () => showScreen('name-screen');
+  $('#btn-teacher').onclick = () => { renderTeacher(); showScreen('teacher-screen'); };
+  $$('.level-card').forEach(c => c.onclick = () => { GAME.level = +c.dataset.level; SFX.pick(); renderTeacher(); });
+  $('#set-sound').onclick = () => { setSound(!GAME.sound); renderTeacher(); };
+  $('#set-motion').onclick = () => { document.body.classList.toggle('reduce-motion'); renderTeacher(); };
+  $('#btn-teacher-done').onclick = () => { saveSettings(); showScreen('title'); $('#btn-teacher').focus(); };
 }
 
 function renderMaker() {
@@ -231,14 +242,6 @@ function renderLook() {
   });
 }
 
-function renderLevels() {
-  $$('.level-card').forEach(c => {
-    const on = +c.dataset.level === GAME.level;
-    c.classList.toggle('on', on);
-    c.setAttribute('aria-checked', on);
-  });
-  $('#btn-level-go').disabled = !GAME.level;
-}
 
 /* =========================================================
    2. 집 안 장소들
@@ -794,7 +797,6 @@ async function popItem(it, from) {
 function finale() {
   const box = $('#reward');
   const fin = $('.rw-final', box);
-  const other = GAME.level === 1 ? 2 : 1;
   fin.innerHTML = `
     <div class="fin-card" role="dialog" aria-labelledby="fin-h">
       <div class="fin-top">
@@ -808,7 +810,6 @@ function finale() {
       </div>
       <div class="fin-btns">
         <button class="btn btn-main" id="fin-again">한 번 더<small>이름·캐릭터 그대로, ${LEVELS[GAME.level].label}</small></button>
-        <button class="btn btn-soft" id="fin-other">${LEVELS[other].label} 해 보기<small>${LEVELS[other].desc}</small></button>
         <button class="btn" id="fin-home">처음으로<small>캐릭터부터 새로</small></button>
       </div>
     </div>`;
@@ -817,7 +818,6 @@ function finale() {
   SFX.clear();
   speak(`${callName()}, 같은 것끼리 척척 모았구나!`);
   $('#fin-again').onclick = () => startGame();
-  $('#fin-other').onclick = () => { GAME.level = other; startGame(); };
   $('#fin-home').onclick = () => { resetAll(); showScreen('title'); };
   $('#fin-again').focus({ preventScroll: true });
 }
@@ -854,16 +854,12 @@ window.visualViewport && window.visualViewport.addEventListener('resize', fitSta
 window.addEventListener('DOMContentLoaded', async () => {
   fitStage();
   resetProgress();
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.classList.add('reduce-motion');
+  loadSettings();
   await preloadArt((n, all) => { $('#load-fill').style.width = (n / all * 100) + '%'; });
   setupStart();
   $('#loading').remove();
-  setSound(true);
   showScreen('title');
 
-  const toggleSound = () => setSound(!GAME.sound);
-  $('#btn-sound').onclick = toggleSound;
-  $('#btn-sound-corner').onclick = toggleSound;
   $('#btn-home').onclick = async () => {
     if (GAME.busy && $('.modal')) return;
     const started = Object.keys(GAME.done).length || Object.keys(GAME.met).length > 1 || Object.keys(GAME.tasks).length;
