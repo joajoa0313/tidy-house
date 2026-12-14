@@ -564,7 +564,7 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 
 /* ---------- 선생님 설정 ---------- */
 .teacher-btn {
-  min-height: var(--tap); font: inherit; font-size: 1.4em; padding: .3em 1em; border-radius: 2em; cursor: pointer;
+  width: max(4em, var(--tap)); height: max(4em, var(--tap)); padding: .7em; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
   background: rgba(255,254,250,.92); color: var(--ink); border: .12em solid var(--line); box-shadow: 0 .15em 0 var(--line);
 }
 .teacher-card {
@@ -606,3 +606,4 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 .tray .item[data-group] { margin-left: -.6em; }
 .tray .item[data-group]:first-child { margin-left: 0; }
 .tray .item.grp-start { margin-left: 1.6em; }
+.teacher-btn svg { width: 100%; height: 100%; display: block; }
