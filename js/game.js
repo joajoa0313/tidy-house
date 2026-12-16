@@ -34,7 +34,32 @@ function hasBatchim(s) {
   if (c < 0xAC00 || c > 0xD7A3) return false;
   return (c - 0xAC00) % 28 !== 0;
 }
-const callName = () => GAME.name + (hasBatchim(GAME.name) ? '아' : '야');
+const callName = () => classOn() ? '얘들아' : GAME.name + (hasBatchim(GAME.name) ? '아' : '야');
+
+// ---------- 다 같이 하기 (전자칠판): 물건을 하나 넣을 때마다 다음 아이 차례 ----------
+const CLASS = { on: false, names: [], order: 'random' };
+const classOn = () => CLASS.on && CLASS.names.length > 0;
+const TURN = {
+  cur: '', bag: [], i: -1,
+  next() {
+    const n = CLASS.names;
+    if (!n.length) return (this.cur = '');
+    if (CLASS.order === 'seq') {
+      this.i = (this.i + 1) % n.length;
+      this.cur = n[this.i];
+    } else {
+      // 무작위: 모두 한 번씩 나온 뒤에 다시 섞음 (같은 아이가 연달아 나오지 않게)
+      if (!this.bag.length) {
+        this.bag = shuffle(n);
+        if (n.length > 1 && this.bag[0] === this.cur) this.bag.push(this.bag.shift());
+      }
+      this.cur = this.bag.shift();
+    }
+    return this.cur;
+  },
+  reset() { this.cur = ''; this.bag = []; this.i = -1; },
+};
+const parseNames = t => [...new Set(t.split(/[\n,，]+/).map(s => s.trim()).filter(Boolean))].slice(0, 40);
 const josa = (w, a, b) => w + (hasBatchim(w) ? a : b);
 
 // ---------- 화면 크기 맞추기 (16:9, 잘라내지 않고 전체 보이기) ----------
@@ -107,11 +132,15 @@ function loadSettings() {
   setSound(st.sound !== false);
   setVoice((st.voice ?? st.sound) !== false);   // 예전 설정(소리 하나)도 이어받음
   document.body.classList.toggle('reduce-motion', st.motion ?? reduce);
+  CLASS.on = !!st.classMode;
+  CLASS.names = Array.isArray(st.classNames) ? st.classNames.filter(x => typeof x === 'string').slice(0, 40) : [];
+  CLASS.order = st.classOrder === 'seq' ? 'seq' : 'random';
 }
 function saveSettings() {
   try {
     localStorage.setItem(SETTING_KEY, JSON.stringify({
       level: GAME.level, sound: GAME.sound, voice: GAME.voice, motion: document.body.classList.contains('reduce-motion'),
+      classMode: CLASS.on, classNames: CLASS.names, classOrder: CLASS.order,
     }));
   } catch (e) {}
 }
@@ -124,6 +153,8 @@ function renderTeacher() {
   $('#set-voice').setAttribute('aria-checked', GAME.voice);
   $('#set-sound').setAttribute('aria-checked', GAME.sound);
   $('#set-motion').setAttribute('aria-checked', document.body.classList.contains('reduce-motion'));
+  $('#set-class').setAttribute('aria-checked', classOn());
+  $('#btn-class-names').textContent = CLASS.names.length ? `✏️ 이름 ${CLASS.names.length}명` : '✏️ 이름';
 }
 function speak(text) {
   if (!GAME.voice || !window.speechSynthesis || !text) return;
@@ -164,6 +195,12 @@ function setupStart() {
     : personSVG({ hair: 'pigtail', hairColor: '#6b4226', skin: '#ffe0c4', shirt: '#ffa94d', pants: '#5c6b8a' });
 
   $('#btn-start').onclick = () => {
+    if (classOn()) {          // 다 같이 하기: 캐릭터·이름 쓰기 없이 바로 시작
+      GAME.name = '우리 반';
+      GAME.hero = { preset: 'char_1', look: { ...LOOK_DEFAULT } };
+      startGame();
+      return;
+    }
     renderMaker();
     showScreen('maker-screen');
     speak('캐릭터 선택하기. 나는 어떤 모습일까? 마음에 드는 모습을 골라요.');
@@ -221,6 +258,38 @@ function setupStart() {
   $('#set-sound').onclick = () => { setSound(!GAME.sound); renderTeacher(); };
   $('#set-motion').onclick = () => { document.body.classList.toggle('reduce-motion'); renderTeacher(); };
   $('#btn-teacher-done').onclick = () => { saveSettings(); showScreen('title'); $('#btn-teacher').focus(); };
+  // ----- 다 같이 하기 -----
+  const panel = $('#class-panel'), ta = $('#class-names');
+  const paintOrder = () => {
+    $$('.order-pick [data-order]').forEach(b => b.setAttribute('aria-checked', b.dataset.order === CLASS.order));
+    const n = parseNames(ta.value).length;
+    $('#class-count').textContent = n ? `${n}명` : '';
+  };
+  const openPanel = () => {
+    ta.value = CLASS.names.join('\n');
+    paintOrder();
+    panel.hidden = false;
+    ta.focus();
+  };
+  $('#btn-class-names').onclick = openPanel;
+  ta.addEventListener('input', paintOrder);
+  $$('.order-pick [data-order]').forEach(b => b.onclick = () => { CLASS.order = b.dataset.order; TURN.reset(); paintOrder(); });
+  $('#btn-class-done').onclick = () => {
+    CLASS.names = parseNames(ta.value);
+    CLASS.on = CLASS.names.length > 0 && (CLASS.on || panel.dataset.turnOn === '1');
+    delete panel.dataset.turnOn;
+    TURN.reset();
+    panel.hidden = true;
+    renderTeacher();
+    $('#set-class').focus();
+  };
+  panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); $('#btn-class-done').click(); } });
+  $('#set-class').onclick = () => {
+    if (classOn()) { CLASS.on = false; renderTeacher(); return; }
+    CLASS.on = true;
+    if (!CLASS.names.length) { panel.dataset.turnOn = '1'; openPanel(); }
+    renderTeacher();
+  };
   $('#btn-worksheet').onclick = () => { saveSettings(); location.href = 'worksheet.html'; };
 }
 

@@ -57,6 +57,22 @@ function openSort(task) {
         </div>
       </div>`;
     stage.appendChild(modal);
+
+    // 다 같이 하기: 지금 차례인 아이 이름
+    const turnOn = typeof classOn === 'function' && classOn();
+    const turnTag = document.createElement('div');
+    const turnPop = document.createElement('div');
+    if (turnOn) {
+      if (!TURN.cur) TURN.next();
+      turnTag.className = 'turn-tag';
+      turnTag.setAttribute('aria-live', 'polite');
+      turnPop.className = 'turn-pop';
+      turnPop.setAttribute('aria-hidden', 'true');
+      modal.querySelector('.ph-text').after(turnTag);
+      modal.querySelector('.panel').appendChild(turnPop);
+    }
+    const paintTurn = () => { turnTag.innerHTML = '🙋 <b></b> 차례'; turnTag.querySelector('b').textContent = TURN.cur; };
+    if (turnOn) paintTurn();
     requestAnimationFrame(() => modal.classList.add('show'));
 
     const tray = modal.querySelector('.tray');
@@ -91,7 +107,7 @@ function openSort(task) {
     markGroups();
     updateCounts();
     say(task.pickFirst, '', false);
-    speak(task.say || `${task.hint}`);
+    speak((turnOn ? `${TURN.cur} 차례예요. ` : '') + (task.say || `${task.hint}`));
     updateArrows();
 
     function addMini(it) {
@@ -175,14 +191,25 @@ function openSort(task) {
       bEl.classList.add('ok');
       setTimeout(() => bEl.classList.remove('ok'), 900);
       const left = task.items.filter(i => !task.placed[i.id]).length;
+      if (turnOn) TURN.next();
       if (left === 0) {
         say('다 정리했어요! 🎉', 'good');
         SFX.clear();
         setTimeout(() => close(true), 1400);
       } else {
         const p = PRAISE[Math.floor(Math.random() * PRAISE.length)];
-        say(`${p} ${left}개 남았어요.`, 'good');
-        busy = false;
+        if (turnOn) {
+          // 다음 아이 이름을 크게 보여 주고 잠깐 기다림
+          paintTurn();
+          turnPop.innerHTML = '<small>다음은</small><b></b><small>차례!</small>';
+          turnPop.querySelector('b').textContent = TURN.cur;
+          turnPop.classList.remove('show'); void turnPop.offsetWidth; turnPop.classList.add('show');
+          say(`${p} 다음은 ${TURN.cur} 차례예요. (${left}개 남음)`, 'good');
+          setTimeout(() => { turnPop.classList.remove('show'); busy = false; }, 1600);
+        } else {
+          say(`${p} ${left}개 남았어요.`, 'good');
+          busy = false;
+        }
       }
     }
 

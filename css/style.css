@@ -607,3 +607,28 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 .tray .item[data-group]:first-child { margin-left: 0; }
 .tray .item.grp-start { margin-left: 1.6em; }
 .teacher-btn svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- 다 같이 하기 ---------- */
+.teacher-card { position: relative; }
+.set-rows.grid2 { display: grid; grid-template-columns: 1fr 1fr; }
+.set-row .set-name { flex: 1; }
+.mini-btn { font: inherit; font-size: 1.15em; min-height: var(--tap); padding: .2em .8em; border-radius: 1em; cursor: pointer; background: #fff; color: var(--ink); border: .12em solid var(--line); white-space: nowrap; }
+.class-panel { position: absolute; inset: 0; z-index: 3; background: var(--card); border-radius: 1.6em; padding: 1.2em 2.6em; display: flex; flex-direction: column; gap: .6em; text-align: left; }
+.class-panel[hidden] { display: none; }
+.class-panel h3 { font-size: 2em; margin: 0; }
+.class-panel textarea { flex: 1; font: inherit; font-size: 1.6em; padding: .4em .6em; border: .12em solid var(--line); border-radius: .6em; resize: none; line-height: 1.4; }
+.order-pick { display: flex; align-items: center; gap: .6em; font-size: 1.4em; }
+.order-pick button { font: inherit; min-height: var(--tap); padding: .2em .9em; border-radius: 1em; cursor: pointer; background: #fff; color: var(--ink); border: .12em solid var(--line); }
+.order-pick button[aria-checked="true"] { background: var(--sel, #3478C7); border-color: var(--sel, #3478C7); color: #fff; font-weight: 700; }
+.order-pick b { margin-left: auto; }
+.class-panel .btn-main { align-self: center; font-size: 1.4em; }
+
+.turn-tag { flex: none; align-self: center; font-size: 2em; padding: .15em .8em; border-radius: 2em; background: #FFF1B8; border: .12em solid #E9B92F; white-space: nowrap; margin-right: .4em; }
+.turn-tag b { color: #B4411B; }
+.panel { position: relative; }
+.turn-pop { position: absolute; left: 50%; top: 45%; z-index: 5; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; padding: .6em 1.6em; border-radius: 1.2em; background: #FFFBEA; border: .25em solid #E9B92F; box-shadow: 0 .6em 2em rgba(73,53,45,.3); transition: opacity .25s, transform .25s; }
+.turn-pop small { font-size: 2.2em; }
+.turn-pop b { font-size: 5em; line-height: 1.1; color: #B4411B; }
+.turn-pop.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.reduce-motion .turn-pop { transition: none; }

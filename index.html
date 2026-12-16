@@ -102,19 +102,38 @@
           </button>
         </div>
 
-        <div class="set-rows">
+        <div class="set-rows grid2">
           <div class="set-row">
             <span class="set-name">읽어 주기 <small>말과 글을 소리 내어 읽어 줘요</small></span>
             <button id="set-voice" class="switch" role="switch" aria-checked="true" aria-label="읽어 주기"><b></b></button>
           </div>
           <div class="set-row">
-            <span class="set-name">효과음·음악 <small>시작 화면 음악, 맞았을 때·틀렸을 때 나는 소리</small></span>
+            <span class="set-name">효과음·음악 <small>시작 음악, 맞고 틀릴 때 소리</small></span>
             <button id="set-sound" class="switch" role="switch" aria-checked="true" aria-label="효과음·음악"><b></b></button>
           </div>
           <div class="set-row">
             <span class="set-name">움직임 줄이기 <small>흔들림·반짝임·색종이 효과를 줄여요</small></span>
             <button id="set-motion" class="switch" role="switch" aria-checked="false" aria-label="움직임 줄이기"><b></b></button>
           </div>
+          <div class="set-row class-row">
+            <span class="set-name">다 같이 하기 <small>전자칠판용, 돌아가며 놓기</small></span>
+            <button id="btn-class-names" class="mini-btn">✏️ 이름</button>
+            <button id="set-class" class="switch" role="switch" aria-checked="false" aria-label="다 같이 하기"><b></b></button>
+          </div>
+        </div>
+
+        <!-- 다 같이 하기: 우리 반 이름 적기 -->
+        <div id="class-panel" class="class-panel" role="dialog" aria-labelledby="class-h" hidden>
+          <h3 id="class-h">🙋 우리 반 이름 적기</h3>
+          <p class="note small">한 줄에 한 명씩, 또는 쉼표(,)로 나눠 적어요. 성은 빼고 이름만 적어도 돼요. 이 컴퓨터에만 저장돼요.</p>
+          <textarea id="class-names" aria-label="우리 반 이름" placeholder="민수&#10;지우&#10;하늘"></textarea>
+          <div class="order-pick" role="radiogroup" aria-label="차례 정하기">
+            <span>차례</span>
+            <button data-order="random" role="radio" aria-checked="true">🎲 무작위로</button>
+            <button data-order="seq" role="radio" aria-checked="false">➡️ 적은 순서대로</button>
+            <b id="class-count"></b>
+          </div>
+          <button id="btn-class-done" class="btn btn-main">다 적었어요</button>
         </div>
 
         <div class="row-btns center">
