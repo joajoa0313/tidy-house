@@ -16,6 +16,7 @@ const GAME = {
 function resetProgress() {
   Object.assign(GAME, {
     stickers: 0, stickerFrom: {}, done: {}, met: {}, tasks: {}, giftSorted: false, treasures: [],
+    round: {}, roundTasks: {}, clothesOrder: null,
     scene: null, pos: { x: 50, y: 85 }, busy: false, guide: null, walkToken: 0,
   });
 }
@@ -434,7 +435,7 @@ const TASKS = {
     npc: 'mom',
     hello: ['우리 가족 빨래가 다 말랐네.', '빨래 정리를 도와주렴.', '옷장을 눌러 봐. 큰 옷은 큰 옷장, 작은 옷은 작은 옷장이야.'],
     again: '옷장을 누르면 이어서 정리할 수 있어.',
-    thanks: () => `고마워~ ${callName()}! 네 방이 깔끔해졌네.`,
+    thanks: () => `고마워~ ${callName()}! ${classOn() ? '방이' : '네 방이'} 깔끔해졌네.`,
     doneTalk: '옷장이 아주 깔끔해졌어!',
   },
   fruits: {
@@ -458,17 +459,26 @@ const TASK_SCENE = { laundry: 'room', fruits: 'kitchen', blocks: 'playroom' };
 /* ---------- 분류 활동 만들기 ---------- */
 function buildTask(key) {
   const L = LEVELS[GAME.level];
+  // 다 같이 하기: 아이 한 명이 한 판, 판마다 물건을 바꿈 (r: 1, 2)
+  const team = classOn(), r = (GAME.round && GAME.round[key]) || 1, rid = team ? `r${r}-` : '';
   if (key === 'laundry') {
     // 같은 종류 옷(큰 것·작은 것)을 나란히 놓아 크기를 비교할 수 있게 함
     // 종류 순서와 짝 안의 큰/작은 순서는 매번 섞음
+    // 다 같이 하기: 한 판에 옷 3종류(6벌), 두 번째 판은 다른 옷 위주로
+    let types = L.clothes;
+    if (team) {
+      GAME.clothesOrder = GAME.clothesOrder || shuffle(CLOTHES.map(c => c.type));
+      const o = GAME.clothesOrder;
+      types = r === 1 ? o.slice(0, 3) : [...o.slice(3), ...o.slice(0, 3)].slice(0, 3);
+    }
     const items = [];
-    shuffle(L.clothes).forEach(t => {
+    shuffle(types).forEach(t => {
       const c = CLOTHES.find(x => x.type === t);
       const pic = art(c.art, emo(c.emoji));
       const folded = art(c.art + '_folded', pic);
       const pair = [
-        { id: t + '-big', name: '큰 ' + c.name, bin: 'big', html: pic, miniHTML: folded, scale: 1, group: t },
-        { id: t + '-small', name: '작은 ' + c.name, bin: 'small', html: pic, miniHTML: folded, scale: 0.58, group: t },
+        { id: rid + t + '-big', name: '큰 ' + c.name, bin: 'big', html: pic, miniHTML: folded, scale: 1, group: t },
+        { id: rid + t + '-small', name: '작은 ' + c.name, bin: 'small', html: pic, miniHTML: folded, scale: 0.58, group: t },
       ];
       items.push(...(Math.random() < .5 ? pair : pair.reverse()));
     });
@@ -489,7 +499,7 @@ function buildTask(key) {
   if (key === 'fruits') {
     const items = [];
     L.colors.forEach(col => FRUITS[col].forEach((f, i) =>
-      items.push({ id: `${col}-${i}`, name: f.name, bin: col, html: art(f.art, emo(f.emoji)), scale: 0.9 })));
+      items.push({ id: `${rid}${col}-${i}`, name: f.name, bin: col, html: art(f.art, emo(f.emoji)), scale: 0.9 })));
     return {
       kind: 'fridge', motion: 'drop',
       title: '과일 정리하기 · 색깔로 나눠요',
@@ -507,8 +517,8 @@ function buildTask(key) {
     const items = [];
     L.shapes.forEach((s, si) => {
       for (let i = 0; i < L.blocksPerShape; i++) {
-        const color = BLOCK_COLORS[(i + si * 2) % BLOCK_COLORS.length];
-        items.push({ id: `${s}-${i}`, name: SHAPE_BINS[s].item, bin: s, html: shapeSVG(s, color), scale: 0.8 });
+        const color = BLOCK_COLORS[(i + si * 2 + (r - 1) * 3) % BLOCK_COLORS.length];   // 두 번째 판은 색을 바꿈
+        items.push({ id: `${rid}${s}-${i}`, name: SHAPE_BINS[s].item, bin: s, html: shapeSVG(s, color), scale: 0.8 });
       }
     });
     return {
@@ -526,9 +536,10 @@ function buildTask(key) {
   if (key === 'gifts') {
     const items = [];
     L.patterns.forEach(p => {
-      for (let i = 0; i < L.giftsPerPattern; i++) {
-        const color = GIFT_COLORS[i % GIFT_COLORS.length];   // 무늬마다 같은 색을 써서 색으로 맞힐 수 없게
-        items.push({ id: `${p}-${i}`, name: PATTERN_BINS[p].label + ' 선물', bin: p, pattern: p, color, html: giftSVG(p, color), scale: 0.9 });
+      const per = team ? 2 : L.giftsPerPattern;              // 다 같이 하기: 한 아이당 무늬마다 2개
+      for (let i = 0; i < per; i++) {
+        const color = GIFT_COLORS[(i + (r - 1) * 2) % GIFT_COLORS.length];   // 무늬마다 같은 색을 써서 색으로 맞힐 수 없게
+        items.push({ id: `${rid}${p}-${i}`, name: PATTERN_BINS[p].label + ' 선물', bin: p, pattern: p, color, html: giftSVG(p, color), scale: 0.9 });
       }
     });
     return {
@@ -748,12 +759,58 @@ async function livingEnter() {
   if (door) setGuide(door);
 }
 
+// 다 같이 하기: 한 아이가 한 판을 다 하면, 다음 아이가 새 물건으로 한 번 더 (모두 CLASS_ROUNDS 판)
+const CLASS_ROUNDS = 2;
+const AGAIN_LINE = {
+  laundry: '다른 옷으로 한 번 더 정리해요.',
+  fruits: '과일을 새로 섞었어요. 한 번 더 정리해요.',
+  blocks: '새 블럭으로 한 번 더 정리해요.',
+  gifts: '새 선물로 한 번 더 모아요.',
+};
+async function sortRounds(key) {
+  if (!classOn()) return openSort(getTask(key));
+  while (true) {
+    const task = getTask(key);
+    const r = GAME.round[key] || 1;
+    if (!Object.keys(task.placed).length) {           // 새 판을 시작할 때만 차례 카드
+      if (!TURN.cur) TURN.next();
+      await turnCard(TURN.cur, r > 1 ? AGAIN_LINE[key] : '');
+    }
+    const ok = await openSort(task);
+    if (!ok) return false;
+    (GAME.roundTasks[key] = GAME.roundTasks[key] || []).push(task);
+    TURN.next();
+    if (r >= CLASS_ROUNDS) return true;
+    GAME.round[key] = r + 1;
+    GAME.tasks[key] = buildTask(key);
+  }
+}
+// "이번에는 ○○ 차례예요!" 큰 카드 (아이가 나올 시간을 주려고 버튼을 눌러야 시작)
+function turnCard(name, line) {
+  return new Promise(res => {
+    const el = document.createElement('div');
+    el.className = 'turn-card';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', name + ' 차례');
+    el.innerHTML = `<div class="tc-box"><small>이번에는</small><b class="tc-name"></b><small>차례예요!</small>
+      <p class="tc-line"></p><button class="btn btn-main btn-xl tc-go">시작 <span aria-hidden="true">▶</span></button></div>`;
+    el.querySelector('.tc-name').textContent = name;
+    el.querySelector('.tc-line').textContent = line;
+    $('#stage').appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    speak(`${name} 차례예요. ${line}`);
+    const go = el.querySelector('.tc-go');
+    go.focus();
+    go.onclick = () => { el.remove(); res(); };
+  });
+}
+
 async function doTask(key) {
   const T = TASKS[key];
   if (GAME.done[key]) { await talks(T.npc, [T.doneTalk]); return; }
   GAME.busy = true;
   setGuide(null);
-  const finished = await openSort(getTask(key));
+  const finished = await sortRounds(key);
   if (!finished) {
     GAME.busy = false;
     await talks(T.npc, [T.again]);
@@ -817,8 +874,12 @@ async function openGiftSort() {
   if (GAME.busy) return;
   GAME.busy = true;
   setGuide(null);
-  const task = getTask('gifts');
-  const finished = await openSort(task);
+  const finished = await sortRounds('gifts');
+  // 보물 열기: 다 같이 하기면 두 판의 선물을 모아 원래 개수만큼
+  const L = LEVELS[GAME.level];
+  const task = classOn() && GAME.roundTasks.gifts
+    ? { items: L.patterns.flatMap(p => GAME.roundTasks.gifts.flatMap(t => t.items).filter(i => i.pattern === p).slice(0, L.giftsPerPattern)) }
+    : getTask('gifts');
   GAME.busy = false;
   if (!finished) { setGuide('gifts'); return; }
   GAME.giftSorted = true;

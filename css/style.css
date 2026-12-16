@@ -625,10 +625,11 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 
 .turn-tag { flex: none; align-self: center; font-size: 2em; padding: .15em .8em; border-radius: 2em; background: #FFF1B8; border: .12em solid #E9B92F; white-space: nowrap; margin-right: .4em; }
 .turn-tag b { color: #B4411B; }
-.panel { position: relative; }
-.turn-pop { position: absolute; left: 50%; top: 45%; z-index: 5; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
-  display: flex; flex-direction: column; align-items: center; padding: .6em 1.6em; border-radius: 1.2em; background: #FFFBEA; border: .25em solid #E9B92F; box-shadow: 0 .6em 2em rgba(73,53,45,.3); transition: opacity .25s, transform .25s; }
-.turn-pop small { font-size: 2.2em; }
-.turn-pop b { font-size: 5em; line-height: 1.1; color: #B4411B; }
-.turn-pop.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.reduce-motion .turn-pop { transition: none; }
+.turn-card { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(73,53,45,.45); opacity: 0; transition: opacity .25s; }
+.turn-card.show { opacity: 1; }
+.tc-box { display: flex; flex-direction: column; align-items: center; gap: .2em; padding: 1.4em 4em 1.8em; border-radius: 1.6em; background: #FFFBEA; border: .3em solid #E9B92F; box-shadow: 0 .8em 2.4em rgba(0,0,0,.3); transform: scale(.85); transition: transform .25s; }
+.turn-card.show .tc-box { transform: scale(1); }
+.tc-box small { font-size: 2.6em; }
+.tc-name { font-size: 7em; line-height: 1.1; color: #B4411B; }
+.tc-line { font-size: 2em; margin: .2em 0 .6em; min-height: 1em; }
+.reduce-motion .turn-card, .reduce-motion .tc-box { transition: none; }
