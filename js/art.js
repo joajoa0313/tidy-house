@@ -17,6 +17,7 @@ const ALL_ART = [
   ...CHAR_PRESETS,
   ...CLOTHES.flatMap(c => [c.art, c.art + '_folded']),
   ...Object.values(FRUITS).flat().map(f => f.art),
+  ...['circle', 'square', 'triangle'].flatMap(s => BLOCK_COLOR_KEYS.map(c => `block_${s}_${c}`)),
   ...REWARDS.map(r => r.art),
   ...LOOK_ART,
 ];

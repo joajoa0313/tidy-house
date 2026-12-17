@@ -16,7 +16,7 @@ const GAME = {
 function resetProgress() {
   Object.assign(GAME, {
     stickers: 0, stickerFrom: {}, done: {}, met: {}, tasks: {}, giftSorted: false, treasures: [],
-    round: {}, roundTasks: {}, clothesOrder: null,
+    round: {}, roundTasks: {}, split: {},
     scene: null, pos: { x: 50, y: 85 }, busy: false, guide: null, walkToken: 0,
   });
 }
@@ -459,18 +459,15 @@ const TASK_SCENE = { laundry: 'room', fruits: 'kitchen', blocks: 'playroom' };
 /* ---------- 분류 활동 만들기 ---------- */
 function buildTask(key) {
   const L = LEVELS[GAME.level];
-  // 다 같이 하기: 아이 한 명이 한 판, 판마다 물건을 바꿈 (r: 1, 2)
+  // 혼자 하기: 쓸 수 있는 물건을 모두 / 다 같이 하기: 3개 묶음으로 나눠 아이마다 한 판씩 (r: 몇 번째 판)
   const team = classOn(), r = (GAME.round && GAME.round[key]) || 1, rid = team ? `r${r}-` : '';
+  const sp = GAME.split || (GAME.split = {});
+  const kidShare = (k, list) => { const g = sp[k] = sp[k] || splitForKids(list, 3); return g[(r - 1) % g.length]; };
   if (key === 'laundry') {
     // 같은 종류 옷(큰 것·작은 것)을 나란히 놓아 크기를 비교할 수 있게 함
     // 종류 순서와 짝 안의 큰/작은 순서는 매번 섞음
-    // 다 같이 하기: 한 판에 옷 3종류(6벌), 두 번째 판은 다른 옷 위주로
-    let types = L.clothes;
-    if (team) {
-      GAME.clothesOrder = GAME.clothesOrder || shuffle(CLOTHES.map(c => c.type));
-      const o = GAME.clothesOrder;
-      types = r === 1 ? o.slice(0, 3) : [...o.slice(3), ...o.slice(0, 3)].slice(0, 3);
-    }
+    // 다 같이 하기: 한 판에 옷 3종류(6벌), 판마다 다른 옷
+    const types = team ? kidShare('laundry', clothesAvail()) : clothesAvail();
     const items = [];
     shuffle(types).forEach(t => {
       const c = CLOTHES.find(x => x.type === t);
@@ -498,8 +495,8 @@ function buildTask(key) {
   }
   if (key === 'fruits') {
     const items = [];
-    L.colors.forEach(col => FRUITS[col].forEach((f, i) =>
-      items.push({ id: `${rid}${col}-${i}`, name: f.name, bin: col, html: art(f.art, emo(f.emoji)), scale: 0.9 })));
+    L.colors.forEach(col => (team ? kidShare('fruits-' + col, fruitsAvail(col)) : fruitsAvail(col)).forEach(f =>
+      items.push({ id: `${rid}${col}-${f.art}`, name: f.name, bin: col, html: art(f.art, emo(f.emoji)), scale: 0.9 })));
     return {
       kind: 'fridge', motion: 'drop',
       title: '과일 정리하기 · 색깔로 나눠요',
@@ -515,12 +512,11 @@ function buildTask(key) {
   }
   if (key === 'blocks') {
     const items = [];
-    L.shapes.forEach((s, si) => {
-      for (let i = 0; i < L.blocksPerShape; i++) {
-        const color = BLOCK_COLORS[(i + si * 2 + (r - 1) * 3) % BLOCK_COLORS.length];   // 두 번째 판은 색을 바꿈
-        items.push({ id: `${rid}${s}-${i}`, name: SHAPE_BINS[s].item, bin: s, html: shapeSVG(s, color), scale: 0.8 });
-      }
-    });
+    // 모양마다 6색 (색은 일부러 섞어서 모양만 보고 나누게)
+    const all = BLOCK_COLOR_KEYS.map((c, i) => i);
+    L.shapes.forEach(s => (team ? kidShare('blocks-' + s, all) : all).forEach(ci =>
+      items.push({ id: `${rid}${s}-${BLOCK_COLOR_KEYS[ci]}`, name: SHAPE_BINS[s].item, bin: s,
+        html: art(`block_${s}_${BLOCK_COLOR_KEYS[ci]}`, shapeSVG(s, BLOCK_COLORS[ci])), scale: 0.8 })));
     return {
       kind: 'basket', motion: 'drop',
       title: '블럭 정리하기 · 모양으로 나눠요',
@@ -759,8 +755,23 @@ async function livingEnter() {
   if (door) setGuide(door);
 }
 
-// 다 같이 하기: 한 아이가 한 판을 다 하면, 다음 아이가 새 물건으로 한 번 더 (모두 CLASS_ROUNDS 판)
+// 다 같이 하기: 한 아이가 한 판을 다 하면, 다음 아이가 새 물건으로 한 번 더
+// 판 수 = 물건을 3개씩 나눈 묶음 수 (적어도 2판). 선물은 2판
 const CLASS_ROUNDS = 2;
+// 물건을 size개씩 묶어 아이들에게 나눔. 마지막 묶음이 모자라면 앞 물건으로 채우고, 적어도 2묶음
+function splitForKids(list, size) {
+  const s = shuffle(list), out = [];
+  for (let i = 0; i < s.length; i += size) out.push(s.slice(i, i + size));
+  if (!out.length) return [[]];
+  const last = out[out.length - 1];
+  for (let j = 0; last.length < size && j < s.length; j++) if (!last.includes(s[j])) last.push(s[j]);
+  while (out.length < 2) out.push(shuffle(s).slice(0, size));
+  return out;
+}
+const roundsFor = key => {
+  const lens = Object.keys(GAME.split).filter(k => k === key || k.startsWith(key + '-')).map(k => GAME.split[k].length);
+  return lens.length ? Math.max(...lens) : CLASS_ROUNDS;
+};
 const AGAIN_LINE = {
   laundry: '다른 옷으로 한 번 더 정리해요.',
   fruits: '과일을 새로 섞었어요. 한 번 더 정리해요.',
@@ -780,7 +791,7 @@ async function sortRounds(key) {
     if (!ok) return false;
     (GAME.roundTasks[key] = GAME.roundTasks[key] || []).push(task);
     TURN.next();
-    if (r >= CLASS_ROUNDS) return true;
+    if (r >= roundsFor(key)) return true;
     GAME.round[key] = r + 1;
     GAME.tasks[key] = buildTask(key);
   }

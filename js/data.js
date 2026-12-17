@@ -12,20 +12,41 @@ const CLOTHES = [
   { type: 'socks',  name: '양말',   emoji: '🧦', art: 'socks' },
   { type: 'coat',   name: '외투',   emoji: '🧥', art: 'coat' },
   { type: 'tshirt', name: '티셔츠', emoji: '👕', art: 'tshirt' },
+  // 더 넣을 옷 (extra): images/ 에 그림이 있을 때만 게임에 나옴 → docs/GPT_정리물건_그림목록.md
+  { type: 'skirt',   name: '치마',   emoji: '👗', art: 'skirt',   extra: true },
+  { type: 'dress',   name: '원피스', emoji: '👗', art: 'dress',   extra: true },
+  { type: 'shorts',  name: '반바지', emoji: '🩳', art: 'shorts',  extra: true },
+  { type: 'sweater', name: '스웨터', emoji: '🧶', art: 'sweater', extra: true },
+  { type: 'hoodie',  name: '후드티', emoji: '🧥', art: 'hoodie',  extra: true },
+  { type: 'pajamas', name: '잠옷',   emoji: '🛌', art: 'pajamas', extra: true },
+  { type: 'vest',    name: '조끼',   emoji: '🦺', art: 'vest',    extra: true },
 ];
 
 // ---------- 과일 (색깔 분류) ----------
+// extra: images/ 에 그림이 있을 때만 게임에 나옴 (색깔마다 6개까지)
 const FRUITS = {
   red:    [ { name: '사과',   emoji: '🍎', art: 'apple' },
             { name: '딸기',   emoji: '🍓', art: 'strawberry' },
-            { name: '체리',   emoji: '🍒', art: 'cherry' } ],
+            { name: '체리',   emoji: '🍒', art: 'cherry' },
+            { name: '석류',   emoji: '🔴', art: 'pomegranate', extra: true },
+            { name: '산딸기', emoji: '🔴', art: 'raspberry',   extra: true },
+            { name: '토마토', emoji: '🍅', art: 'tomato',      extra: true } ],
   yellow: [ { name: '바나나', emoji: '🍌', art: 'banana' },
             { name: '레몬',   emoji: '🍋', art: 'lemon' },
-            { name: '바나나', emoji: '🍌', art: 'banana' } ],
+            { name: '참외',   emoji: '🟡', art: 'chamoe',    extra: true },
+            { name: '유자',   emoji: '🟡', art: 'yuja',      extra: true },
+            { name: '망고',   emoji: '🥭', art: 'mango',     extra: true },
+            { name: '골드키위', emoji: '🥝', art: 'gold_kiwi', extra: true } ],
   green:  [ { name: '청사과', emoji: '🍏', art: 'green_apple' },
             { name: '멜론',   emoji: '🍈', art: 'melon' },
-            { name: '키위',   emoji: '🥝', art: 'kiwi' } ],
+            { name: '키위',   emoji: '🥝', art: 'kiwi' },
+            { name: '청포도', emoji: '🍇', art: 'green_grape', extra: true },
+            { name: '라임',   emoji: '🟢', art: 'lime',        extra: true },
+            { name: '아보카도', emoji: '🥑', art: 'avocado',   extra: true } ],
 };
+// 지금 쓸 수 있는 옷·과일 (기본 + 그림이 들어온 extra)
+const clothesAvail = () => CLOTHES.filter(c => !c.extra || hasArt(c.art)).map(c => c.type);
+const fruitsAvail = col => FRUITS[col].filter(f => !f.extra || hasArt(f.art));
 // 냉장고 칸 (위 → 아래 순서, fridge_open.png 의 세 칸)
 const FRIDGE_ROWS = ['red', 'yellow', 'green'];
 const COLOR_BINS = {
@@ -36,7 +57,9 @@ const COLOR_BINS = {
 
 // ---------- 블럭 (모양 분류) ----------
 // 색깔을 일부러 섞어서 "모양"만 보고 나누도록 함
-const BLOCK_COLORS = ['#ff6b6b', '#4dabf7', '#ffd43b', '#69db7c', '#b197fc'];
+// 그림 이름: block_<모양>_<색>.png (없으면 코드로 그린 모양)
+const BLOCK_COLORS = ['#ff6b6b', '#4dabf7', '#ffd43b', '#69db7c', '#b197fc', '#ffa94d'];
+const BLOCK_COLOR_KEYS = ['red', 'blue', 'yellow', 'green', 'purple', 'orange'];
 const SHAPE_BINS = {
   circle:   { label: '동그라미 바구니', item: '동그라미 블럭' },
   square:   { label: '네모 바구니',     item: '네모 블럭' },

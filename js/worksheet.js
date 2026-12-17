@@ -46,7 +46,7 @@ const TOPICS = {
       const word = { red: '빨간색', yellow: '노란색', green: '초록색' };
       const cats = L.colors.map(c => ({ id: c, label: word[c], ask: word[c] + ' 과일', look: `<span class="ws-dot" style="background:${COLOR_BINS[c].color}"></span>` }));
       const items = L.colors.flatMap(c => {
-        const list = FRUITS[c].filter((f, i, a) => a.findIndex(x => x.art === f.art) === i);
+        const list = FRUITS[c].filter(f => !f.extra || hasArt(f.art));
         while (list.length < 3) list.push(list[list.length % list.length]);
         return list.slice(0, 3).map(f => ({ cat: c, html: pic(f.art, f.emoji), name: f.name }));
       });

@@ -633,3 +633,11 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 .tc-name { font-size: 7em; line-height: 1.1; color: #B4411B; }
 .tc-line { font-size: 2em; margin: .2em 0 .6em; min-height: 1em; }
 .reduce-motion .turn-card, .reduce-motion .tc-box { transition: none; }
+
+/* 물건이 많을 때(그림이 더 들어왔을 때) 칸 안의 물건을 작게·겹쳐서 넘치지 않게 */
+.bin-fridge .bin-items:has(.mini:nth-child(5)) .mini { width: 2.7em; height: 2.7em; }
+.bin-fridge .bin-items:has(.mini:nth-child(5)) .mini + .mini { margin-left: -.6em; }
+.bin-closet .bin-items:has(.mini:nth-child(7)) .mini { margin: -.35em -.45em; }
+.bin-closet.big .bin-items:has(.mini:nth-child(7)) .mini { width: 3em; height: 3em; }
+.bin-closet.small .bin-items:has(.mini:nth-child(7)) .mini { width: 2em; height: 2em; }
+.bin-basket .bin-items:has(.mini:nth-child(5)) .mini { width: 2.6em; height: 2.6em; }
