@@ -641,3 +641,15 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 .bin-closet.big .bin-items:has(.mini:nth-child(7)) .mini { width: 3em; height: 3em; }
 .bin-closet.small .bin-items:has(.mini:nth-child(7)) .mini { width: 2em; height: 2em; }
 .bin-basket .bin-items:has(.mini:nth-child(5)) .mini { width: 2.6em; height: 2.6em; }
+
+/* 냉장고 칸: 칸 전체를 그 색으로 칠해서 색깔이 한눈에 보이게 */
+.bin-fridge.row-red    { --tint: #EF5350; }
+.bin-fridge.row-yellow { --tint: #FFD43B; }
+.bin-fridge.row-green  { --tint: #65BD63; }
+.bin-fridge:not(.off) { background: color-mix(in srgb, var(--tint) 30%, transparent); border: .3em solid var(--tint); }
+.bin-fridge:not(.off).ok { background: var(--done); }
+.bin-fridge.row-red .bin-label, .bin-fridge.row-yellow .bin-label, .bin-fridge.row-green .bin-label {
+  box-shadow: none; padding-left: .8em; background: var(--tint); border-color: rgba(0,0,0,.15); font-weight: 700;
+}
+.bin-fridge.full .bin-label { background: var(--tint); }
+.bin-fridge.full .bin-label::before { content: '✓ '; }
