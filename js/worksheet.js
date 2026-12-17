@@ -30,7 +30,8 @@ const TOPICS = {
         { id: 'big', label: '큰 옷', ask: '큰 옷', look: pic('closet_big', '🚪') },
         { id: 'small', label: '작은 옷', ask: '작은 옷', look: pic('closet_small', '🚪'), lookSmall: true },
       ];
-      const items = L.clothes.flatMap(t => {
+      // 쓸 수 있는 옷 중에서 수준 개수만큼 골라요 (다시 섞기마다 바뀜)
+      const items = shuffle(clothesAvail()).slice(0, L.clothes.length).flatMap(t => {
         const c = CLOTHES.find(x => x.type === t);
         return [
           { cat: 'big', html: pic(c.art, c.emoji), scale: 1, name: '큰 ' + c.name },
@@ -46,7 +47,7 @@ const TOPICS = {
       const word = { red: '빨간색', yellow: '노란색', green: '초록색' };
       const cats = L.colors.map(c => ({ id: c, label: word[c], ask: word[c] + ' 과일', tint: COLOR_BINS[c].color, look: `<span class="ws-dot" style="background:${COLOR_BINS[c].color}"></span>` }));
       const items = L.colors.flatMap(c => {
-        const list = FRUITS[c].filter(f => !f.extra || hasArt(f.art));
+        const list = shuffle(fruitsAvail(c));
         while (list.length < 3) list.push(list[list.length % list.length]);
         return list.slice(0, 3).map(f => ({ cat: c, html: pic(f.art, f.emoji), name: f.name }));
       });
@@ -58,8 +59,8 @@ const TOPICS = {
     build(L) {
       const word = { circle: '동그라미', square: '네모', triangle: '세모' };
       const cats = L.shapes.map(s => ({ id: s, label: word[s], ask: word[s] + ' 블럭', look: shapeSVG(s, '#ffffff', { stroke: '#333', sw: 7, noShine: true }) }));
-      const items = L.shapes.flatMap((s, si) => [0, 1, 2].map(i =>
-        ({ cat: s, html: shapeSVG(s, BLOCK_COLORS[(i + si * 2) % BLOCK_COLORS.length]), name: word[s] })));
+      const items = L.shapes.flatMap(s => shuffle(BLOCK_COLOR_KEYS.map((c, i) => i)).slice(0, 3).map(ci =>
+        ({ cat: s, html: art(`block_${s}_${BLOCK_COLOR_KEYS[ci]}`, shapeSVG(s, BLOCK_COLORS[ci])), name: word[s] })));
       return { cats, items };
     },
   },
