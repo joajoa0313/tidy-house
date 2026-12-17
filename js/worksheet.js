@@ -1,7 +1,7 @@
 /* =========================================================
    활동지 인쇄하기: 오려 붙이기 (같은 것끼리 나눠 붙이기)
    - 게임과 같은 물건·그림·분류 기준(수준)을 씀
-   - 인쇄는 브라우저 인쇄(A4 세로)
+   - 인쇄는 브라우저 인쇄(A4). 빨래(크기)는 가로, 나머지는 세로
    ========================================================= */
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -44,7 +44,7 @@ const TOPICS = {
     name: '과일', what: '색깔', unit: '과일',
     build(L) {
       const word = { red: '빨간색', yellow: '노란색', green: '초록색' };
-      const cats = L.colors.map(c => ({ id: c, label: word[c], ask: word[c] + ' 과일', look: `<span class="ws-dot" style="background:${COLOR_BINS[c].color}"></span>` }));
+      const cats = L.colors.map(c => ({ id: c, label: word[c], ask: word[c] + ' 과일', tint: COLOR_BINS[c].color, look: `<span class="ws-dot" style="background:${COLOR_BINS[c].color}"></span>` }));
       const items = L.colors.flatMap(c => {
         const list = FRUITS[c].filter(f => !f.extra || hasArt(f.art));
         while (list.length < 3) list.push(list[list.length % list.length]);
@@ -81,14 +81,39 @@ const head = (title, steps) => `
   </div>
   <ol class="ws-steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>`;
 
+/* ---------- 빨래(크기): 큰 옷장·작은 옷장에 붙이기 (A4 가로) ----------
+   옷장 크기와 붙이는 자리 크기를 실제로 다르게 그려서, 큰 옷 그림은 큰 자리에만 맞게 함 */
+function sizePage() {
+  const { items } = TOPICS.size.build(LEVELS[WS.level]);
+  const n = items.length / 2;
+  const closet = (cls, label) => `
+    <div class="closet ${cls}">
+      <div class="cl-crown"></div>
+      <div class="cl-body">
+        <span class="cl-door l"></span><span class="cl-door r"></span>
+        <div class="cl-slots">${'<span class="cl-slot"></span>'.repeat(n)}</div>
+      </div>
+      <div class="cl-legs"><i></i><i></i></div>
+      <b class="cl-label">${label}</b>
+    </div>`;
+  return `<section class="ws-page land size">
+    ${head('빨래 정리하기 · 크기로 나눠요', ['아래 옷을 <b>점선</b>을 따라 오려요. ✂️', '<b>큰 옷</b>은 큰 옷장, <b>작은 옷</b>은 작은 옷장 빈칸에 붙여요.'])}
+    <div class="closets">${closet('big', '큰 옷장')}${closet('small', '작은 옷장')}</div>
+    <div class="ws-cut-title">✂️ 오려요</div>
+    <div class="size-cards">${shuffle(items).map(it =>
+      `<div class="ws-card ${it.cat}"><span class="ws-art">${it.html}</span></div>`).join('')}</div>
+  </section>`;
+}
+
 /* ---------- 오려 붙이기 ---------- */
 function cutPage(key) {
+  if (key === 'size') return sizePage();
   const T = TOPICS[key], L = LEVELS[WS.level];
   const { cats, items } = T.build(L);
   return `<section class="ws-page cut n${cats.length}">
     ${head(`${T.name} 정리하기 · ${ro(T.what)} 나눠요`, ['아래 그림을 <b>점선</b>을 따라 오려요. ✂️', `같은 ${T.what}끼리 알맞은 칸에 붙여요.`])}
     <div class="ws-boxes">
-      ${cats.map(c => `<div class="ws-box">
+      ${cats.map(c => `<div class="ws-box ${c.tint ? 'tint' : ''}" ${c.tint ? `style="--tint:${c.tint}"` : ''}>
         <div class="ws-box-head"><span class="ws-look ${c.lookSmall ? 'small' : ''}">${c.look}</span><b>${c.label}</b></div>
         <div class="ws-box-body"></div></div>`).join('')}
     </div>

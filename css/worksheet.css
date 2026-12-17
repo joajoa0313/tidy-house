@@ -78,3 +78,41 @@ body {
 }
 .ws-cards.c4 { grid-template-columns: repeat(4, 1fr); }
 .ws-cards.c5 { grid-template-columns: repeat(5, 1fr); }
+
+/* ---------- 빨래(크기): A4 가로, 큰 옷장·작은 옷장 ---------- */
+@page land { size: A4 landscape; margin: 0; }
+.ws-page.land { width: 297mm; height: 210mm; padding: 10mm 12mm; page: land; }
+.size .ws-steps { margin: 2mm 0 2mm; }
+/* --c: 붙이는 자리 한 칸 크기 (큰 옷장 > 작은 옷장) */
+.closets { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-end; gap: 22mm; padding-bottom: 1mm; }
+.closet { display: flex; flex-direction: column; align-items: center; --c: 31mm; }
+.closet.small { --c: 20mm; }
+.cl-crown { width: calc(var(--c) * 3 + 20mm); height: calc(var(--c) * .22 + 2mm); background: #F2C88E; border: .8mm solid #A86A35; border-radius: 8mm 8mm 1mm 1mm; margin-bottom: -.8mm; position: relative; z-index: 1; }
+.cl-body { position: relative; padding: calc(var(--c) * .14); background: #FDF1DE; border: .9mm solid #A86A35; border-radius: 1.5mm; }
+.cl-door { position: absolute; top: 0; bottom: 0; width: calc(var(--c) * .32); background: #F7D7A8; border: .8mm solid #A86A35; border-radius: 1mm; }
+.cl-door.l { right: 100%; margin-right: .6mm; }
+.cl-door.r { left: 100%; margin-left: .6mm; }
+.cl-door::after { content: ''; position: absolute; top: 45%; width: 1.4mm; height: 4mm; border-radius: 1mm; background: #A86A35; }
+.cl-door.l::after { right: 1.5mm; }
+.cl-door.r::after { left: 1.5mm; }
+.cl-slots { display: grid; grid-template-columns: repeat(3, var(--c)); gap: calc(var(--c) * .1); }
+.cl-slot { width: var(--c); height: var(--c); border: .5mm dashed #A86A35; border-radius: 2mm; background: #fff; }
+.cl-legs { width: calc(var(--c) * 3 + 6mm); display: flex; justify-content: space-between; }
+.cl-legs i { width: 5mm; height: 3mm; background: #A86A35; border-radius: 0 0 1.5mm 1.5mm; }
+.cl-label { margin-top: 1.5mm; font-size: 6mm; padding: .5mm 4mm; border-radius: 4mm; background: var(--cream); border: .4mm solid var(--line); }
+.closet.small .cl-label { font-size: 5mm; }
+
+.size .ws-cut-title { margin: 3mm 0 2mm; }
+.size-cards { flex: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 2mm; }
+.size-cards .ws-card { width: 30mm; height: 30mm; aspect-ratio: auto; border: .5mm dashed #777; border-radius: 1mm; }
+.size-cards .ws-card.small { width: 19mm; height: 19mm; }
+.size-cards .ws-art { --s: 1; }
+
+/* ---------- 과일(색깔): 칸 전체를 그 색으로 분명하게 ---------- */
+.ws-box.tint { border: 1.6mm solid var(--tint); }
+.ws-box.tint .ws-box-head { background: var(--tint); border-bottom: 0; }
+.ws-box.tint .ws-box-head b { background: #fff; padding: .5mm 4mm; border-radius: 4mm; font-size: 6.4mm; }
+.ws-box.tint .ws-dot { width: 13mm; height: 13mm; border: 1mm solid #fff; }
+.ws-box.tint .ws-box-body { background-color: color-mix(in srgb, var(--tint) 22%, #fff);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--tint) 45%, #fff) .5mm, transparent .6mm); }
+.ws-box.tint .ws-look { display: none; }
