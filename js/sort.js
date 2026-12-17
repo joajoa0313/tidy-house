@@ -298,16 +298,16 @@ function openSort(task) {
     modal.querySelector('.panel-listen').onclick = () => speak(`${task.say || task.hint} ${msg.textContent}`);
     modal.querySelector('.panel-x').onclick = () => close(false);
     const onKey = e => { if (e.key === 'Escape' && !busy && !modal.querySelector('.act-menu')) close(false); };
-    modal.querySelector('.panel-menu').onclick = () => {
-      if (busy || modal.querySelector('.act-menu') || typeof activityMenu !== 'function') return;
-      activityMenu(task, modal, v => close(v));
-    };
+    // 설정(⚙️)에서 쓰도록 지금 열린 분류 화면을 알려 줌
+    if (typeof ACTIVE !== 'undefined') ACTIVE = { key: task.key, host: modal.querySelector('.panel'), close: v => close(v), nameEl: turnTag.querySelector('b') };
+    modal.querySelector('.panel-menu').onclick = () => { if (!busy && typeof openMenu === 'function') openMenu(); };
     document.addEventListener('keydown', onKey);
     setTimeout(() => (tray.querySelector('.item') || modal.querySelector('.panel-x')).focus({ preventScroll: true }), 300);
 
     function close(done) {
       if (closed) return;
       closed = true;
+      if (typeof ACTIVE !== 'undefined' && ACTIVE && ACTIVE.host === modal.querySelector('.panel')) ACTIVE = null;
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);

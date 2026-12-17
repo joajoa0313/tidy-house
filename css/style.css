@@ -673,3 +673,8 @@ body.reduce-motion .bin.hint, body.reduce-motion .spot.guided::before { animatio
 .am-act b { flex: none; display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #E9B92F; color: #fff; }
 .am-act small { position: absolute; top: -.75em; right: .4em; font-size: .65em; padding: 0 .4em; border-radius: 1em; background: #fff; border: .1em solid #E3C9A0; color: #7a6a5c; }
 .am-act.now { outline: .15em solid #E9B92F; background: #FFF6D6; }
+
+/* 집 안·보상 화면에서 연 설정: 화면 전체 위에 */
+.act-menu.on-stage { z-index: 900; border-radius: 0; }
+.tc-box { position: relative; }
+.tc-menu { position: absolute; top: 1.2em; right: 1.6em; width: max(4.6em, var(--tap)); height: max(4.6em, var(--tap)); }

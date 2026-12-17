@@ -767,7 +767,7 @@ const AGAIN_LINE = {
   blocks: '새 블럭으로 한 번 더 정리해요.',
   gifts: '새 선물로 한 번 더 모아요.',
 };
-// 돌려주는 값: true(다 함) | false(닫음) | { jump: 활동 } (설정에서 다른 활동으로)
+// 돌려주는 값: true(다 함) | false(닫음) | { jump: 활동 } | 'restart' (설정에서 고름)
 async function sortRounds(key) {
   if (!classOn()) {
     const res = await openSort(getTask(key));
@@ -777,11 +777,14 @@ async function sortRounds(key) {
     const task = getTask(key);
     const r = GAME.round[key] || 1;
     TURN.cur = kidsFor(key)[r - 1];
+    let res = true;
     if (!Object.keys(task.placed).length) {           // 새 판을 시작할 때만 차례 카드
-      await turnCard(TURN.cur, r > 1 ? AGAIN_LINE[key] : '');
+      res = await turnCard(TURN.cur, r > 1 ? AGAIN_LINE[key] : '', key);
+      if (res === true) res = await openSort(task);    // 카드에서 '시작'
+    } else {
+      res = await openSort(task);
     }
-    const res = await openSort(task);
-    if (!res || typeof res === 'object') return res;
+    if (!res || typeof res === 'object' || res === 'restart') return res;
     if (res === 'finish') return true;                 // 선생님이 이 활동을 마침
     if (res === true) (GAME.roundTasks[key] = GAME.roundTasks[key] || []).push(task);
     TURN.last = TURN.cur;                              // 'skip' 이면 다음 아이로 그냥 넘어감
@@ -791,34 +794,40 @@ async function sortRounds(key) {
   }
 }
 
-/* ---------- 활동 안 설정: 차례 바꾸기 · 다음 아이로 · 다른 활동으로 바로 가기 ---------- */
+/* ---------- 설정 (모든 화면): 차례 바꾸기 · 다음 아이로 · 활동 바로 가기 · 이 활동 마치기 ----------
+   ACTIVE: 지금 열려 있는 분류 화면이나 차례 카드 { key, host, close(v), nameEl } (없으면 집 안·보상 화면) */
+let ACTIVE = null;
 const ACT_LIST = [
   { key: 'laundry', n: 1, label: '빨래 · 크기' },
   { key: 'fruits', n: 2, label: '과일 · 색깔' },
   { key: 'blocks', n: 3, label: '블럭 · 모양' },
   { key: 'gifts', n: 4, label: '선물 · 무늬' },
 ];
-function activityMenu(task, modal, closeSort) {
-  const key = task.key;
-  const team = classOn();
+function openMenu() {
+  if ($('.act-menu')) return;
+  const ctx = ACTIVE;
+  const key = ctx ? ctx.key : null;
+  const team = classOn() && !!ctx;
+  const host = ctx ? ctx.host : $('#stage');
+  const isDone = k => GAME.done[k] || (k === 'gifts' && GAME.giftSorted);
   const el = document.createElement('div');
-  el.className = 'act-menu';
+  el.className = 'act-menu' + (ctx ? '' : ' on-stage');
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', '활동 설정');
-  const r = (GAME.round[key] || 1);
+  el.setAttribute('aria-label', '설정');
   el.innerHTML = `<div class="am-box">
-      <div class="am-head"><h3>⚙️ 활동 설정</h3><button class="btn am-close">닫기 ✕</button></div>
+      <div class="am-head"><h3>⚙️ 설정</h3><button class="btn am-close">닫기 ✕</button></div>
       ${team ? `<section><h4>차례 <small>이름을 누르면 그 아이 차례로 바꿔요</small></h4>
         <div class="am-row"><div class="am-kids"></div><button class="btn am-skip">⏭ 다음 아이로</button></div></section>` : ''}
-      <section><h4>활동 바로 가기 <small>누르면 그 활동을 처음부터 시작해요</small></h4>
+      <section><h4>활동 바로 가기 <small>누르면 그 활동으로 바로 가요</small></h4>
         <div class="am-acts">${ACT_LIST.map(a => `<button class="btn am-act ${a.key === key ? 'now' : ''}" data-key="${a.key}">
-          <b>${a.n}</b>${a.label}${a.key === key ? '<small>지금</small>' : GAME.done[a.key] || (a.key === 'gifts' && GAME.giftSorted) ? '<small>다 함 ✓</small>' : ''}</button>`).join('')}</div>
-        <button class="btn am-finish">✔ 이 활동은 다 한 것으로 하기</button></section>
+          <b>${a.n}</b>${a.label}${a.key === key ? '<small>지금</small>' : isDone(a.key) ? '<small>다 함 ✓</small>' : ''}</button>`).join('')}</div>
+        ${ctx ? '<button class="btn am-finish">✔ 이 활동은 다 한 것으로 하기</button>' : ''}</section>
     </div>`;
-  modal.querySelector('.panel').appendChild(el);
+  host.appendChild(el);
   const shut = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } };
   document.addEventListener('keydown', onKey, true);
+  el.addEventListener('pointerdown', e => { if (e.target === el) shut(); });
   el.querySelector('.am-close').onclick = shut;
   el.querySelector('.am-close').focus();
 
@@ -827,7 +836,7 @@ function activityMenu(task, modal, closeSort) {
     const paint = () => {
       const now = (GAME.round[key] || 1) - 1;
       el.querySelector('.am-kids').innerHTML = kids.map((k, i) =>
-        `<button class="am-kid ${i < now ? 'done' : i === now ? 'now' : ''}" data-i="${i}">${i < now ? '✓ ' : ''}<span></span></button>`).join('');
+        `<button class="am-kid ${i < now ? 'done' : i === now ? 'now' : ''}">${i < now ? '✓ ' : ''}<span></span></button>`).join('');
       el.querySelectorAll('.am-kid').forEach((b, i) => {
         b.querySelector('span').textContent = kids[i];
         b.onclick = () => {
@@ -837,21 +846,30 @@ function activityMenu(task, modal, closeSort) {
           if (i > at) { kids[i] = kids[at]; kids[at] = pick; }          // 뒤 차례 아이와 자리 바꿈
           else { kids.splice(at, 0, pick); }                            // 이미 한 아이: 지금 한 번 더, 지금 아이는 바로 다음
           TURN.cur = pick;
-          const tag = modal.querySelector('.turn-tag b');
-          if (tag) tag.textContent = pick;
+          if (ctx.nameEl) ctx.nameEl.textContent = pick;
           speak(`${pick} 차례예요.`);
           paint();
         };
       });
     };
     paint();
-    el.querySelector('.am-skip').onclick = () => { shut(); closeSort('skip'); };
+    el.querySelector('.am-skip').onclick = () => { shut(); ctx.close('skip'); };
   }
   el.querySelectorAll('.am-act').forEach(b => b.onclick = () => {
     shut();
-    closeSort(b.dataset.key === key ? 'restart' : { jump: b.dataset.key });
+    const k = b.dataset.key;
+    if (ctx) ctx.close(k === key ? 'restart' : { jump: k });
+    else leaveAndJump(k);
   });
-  el.querySelector('.am-finish').onclick = () => { shut(); closeSort('finish'); };
+  if (ctx) el.querySelector('.am-finish').onclick = () => { shut(); ctx.close('finish'); };
+}
+// 집 안(대화 중·걷는 중)이나 보상 화면에서 바로 가기
+function leaveAndJump(k) {
+  speechSynthesis?.cancel();
+  $('#dialog').classList.remove('show');
+  GAME.walkToken++;
+  if (!$('#game').classList.contains('active')) showScreen('game');
+  jumpTo(k);
 }
 
 // 활동을 처음부터 다시 (진행·차례·묶음 지우기)
@@ -880,22 +898,27 @@ function handleJump(key, res) {
   return false;
 }
 // "이번에는 ○○ 차례예요!" 큰 카드 (아이가 나올 시간을 주려고 버튼을 눌러야 시작)
-function turnCard(name, line) {
+// 돌려주는 값: true(시작) 또는 설정에서 고른 것
+function turnCard(name, line, key) {
   return new Promise(res => {
     const el = document.createElement('div');
     el.className = 'turn-card';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', name + ' 차례');
     el.innerHTML = `<div class="tc-box"><small>이번에는</small><b class="tc-name"></b><small>차례예요!</small>
-      <p class="tc-line"></p><button class="btn btn-main btn-xl tc-go">시작 <span aria-hidden="true">▶</span></button></div>`;
+      <p class="tc-line"></p><button class="btn btn-main btn-xl tc-go">시작 <span aria-hidden="true">▶</span></button></div>
+      <button class="round-btn tc-menu" aria-label="설정"><span class="rb-ico" aria-hidden="true">⚙️</span><span class="rb-txt">설정</span></button>`;
     el.querySelector('.tc-name').textContent = name;
     el.querySelector('.tc-line').textContent = line;
     $('#stage').appendChild(el);
     requestAnimationFrame(() => el.classList.add('show'));
     speak(`${name} 차례예요. ${line}`);
+    const done = v => { ACTIVE = null; el.remove(); res(v); };
+    ACTIVE = { key, host: el, close: done, nameEl: el.querySelector('.tc-name') };
     const go = el.querySelector('.tc-go');
     go.focus();
-    go.onclick = () => { el.remove(); res(); };
+    go.onclick = () => done(true);
+    el.querySelector('.tc-menu').onclick = () => openMenu();
   });
 }
 
@@ -997,6 +1020,7 @@ function showReward(task) {
     <div class="confetti-layer"></div>
     <div class="rw-head">
       <h2 class="rw-title">선물을 눌러서 열어 보세요!</h2>
+      <button class="round-btn rw-menu" aria-label="설정"><span class="rb-ico" aria-hidden="true">⚙️</span><span class="rb-txt">설정</span></button>
       <button class="round-btn rw-listen" aria-label="다시 듣기"><span class="rb-ico" aria-hidden="true">🔈</span><span class="rb-txt">다시 듣기</span></button>
     </div>
     <div class="rw-groups">
@@ -1010,6 +1034,7 @@ function showReward(task) {
     <div class="rw-final hidden"></div>`;
   showScreen('reward');
   speak('선물을 눌러서 열어 보세요!');
+  $('.rw-menu', box).onclick = () => openMenu();
   $('.rw-listen', box).onclick = () => speak('선물을 눌러서 열어 보세요! 열린 보물은 아래 내 보물에 모여요.');
 
   let opening = false;
@@ -1128,6 +1153,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('#loading').remove();
   showScreen('title');
 
+  $('#btn-menu').onclick = () => openMenu();
   $('#btn-home').onclick = async () => {
     if (GAME.busy && $('.modal')) return;
     const started = Object.keys(GAME.done).length || Object.keys(GAME.met).length > 1 || Object.keys(GAME.tasks).length;
