@@ -43,6 +43,7 @@ function openSort(task) {
             <h2 class="panel-title">${task.title}</h2>
             <p class="panel-hint">${task.hint}</p>
           </div>
+          <button class="round-btn panel-menu" aria-label="활동 설정"><span class="rb-ico" aria-hidden="true">⚙️</span><span class="rb-txt">설정</span></button>
           <button class="round-btn panel-listen" aria-label="다시 듣기"><span class="rb-ico" aria-hidden="true">🔈</span><span class="rb-txt">다시 듣기</span></button>
           <button class="round-btn panel-x" aria-label="닫기"><span class="rb-ico" aria-hidden="true">✕</span><span class="rb-txt">닫기</span></button>
         </div>
@@ -62,7 +63,6 @@ function openSort(task) {
     const turnOn = typeof classOn === 'function' && classOn();
     const turnTag = document.createElement('div');
     if (turnOn) {
-      if (!TURN.cur) TURN.next();
       turnTag.className = 'turn-tag';
       turnTag.setAttribute('aria-live', 'polite');
       modal.querySelector('.ph-text').after(turnTag);
@@ -297,7 +297,11 @@ function openSort(task) {
 
     modal.querySelector('.panel-listen').onclick = () => speak(`${task.say || task.hint} ${msg.textContent}`);
     modal.querySelector('.panel-x').onclick = () => close(false);
-    const onKey = e => { if (e.key === 'Escape' && !busy) close(false); };
+    const onKey = e => { if (e.key === 'Escape' && !busy && !modal.querySelector('.act-menu')) close(false); };
+    modal.querySelector('.panel-menu').onclick = () => {
+      if (busy || modal.querySelector('.act-menu') || typeof activityMenu !== 'function') return;
+      activityMenu(task, modal, v => close(v));
+    };
     document.addEventListener('keydown', onKey);
     setTimeout(() => (tray.querySelector('.item') || modal.querySelector('.panel-x')).focus({ preventScroll: true }), 300);
 

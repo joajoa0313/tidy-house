@@ -16,7 +16,7 @@ const GAME = {
 function resetProgress() {
   Object.assign(GAME, {
     stickers: 0, stickerFrom: {}, done: {}, met: {}, tasks: {}, giftSorted: false, treasures: [],
-    round: {}, roundTasks: {}, split: {},
+    round: {}, roundTasks: {}, split: {}, kids: {},
     scene: null, pos: { x: 50, y: 85 }, busy: false, guide: null, walkToken: 0,
   });
 }
@@ -37,29 +37,21 @@ function hasBatchim(s) {
 }
 const callName = () => classOn() ? '얘들아' : GAME.name + (hasBatchim(GAME.name) ? '아' : '야');
 
-// ---------- 다 같이 하기 (전자칠판): 물건을 하나 넣을 때마다 다음 아이 차례 ----------
+// ---------- 다 같이 하기 (전자칠판): 활동마다 아이들이 한 판씩 차례로 ----------
 const CLASS = { on: false, names: [], order: 'random' };
 const classOn = () => CLASS.on && CLASS.names.length > 0;
+// cur: 지금 차례인 아이, last: 바로 앞 판을 한 아이
 const TURN = {
-  cur: '', bag: [], i: -1,
-  next() {
-    const n = CLASS.names;
-    if (!n.length) return (this.cur = '');
-    if (CLASS.order === 'seq') {
-      this.i = (this.i + 1) % n.length;
-      this.cur = n[this.i];
-    } else {
-      // 무작위: 모두 한 번씩 나온 뒤에 다시 섞음 (같은 아이가 연달아 나오지 않게)
-      if (!this.bag.length) {
-        this.bag = shuffle(n);
-        if (n.length > 1 && this.bag[0] === this.cur) this.bag.push(this.bag.shift());
-      }
-      this.cur = this.bag.shift();
-    }
-    return this.cur;
-  },
-  reset() { this.cur = ''; this.bag = []; this.i = -1; },
+  cur: '', last: '',
+  reset() { this.cur = ''; this.last = ''; },
 };
+// 이 활동에서 나올 아이 순서 (모든 아이가 한 번씩). 무작위면 활동마다 새로 섞고, 앞 활동 마지막 아이가 맨 먼저 나오지 않게
+function kidsFor(key) {
+  if (GAME.kids[key]) return GAME.kids[key];
+  let list = CLASS.order === 'seq' ? [...CLASS.names] : shuffle(CLASS.names);
+  if (CLASS.order !== 'seq' && list.length > 1 && list[0] === TURN.last) list.push(list.shift());
+  return (GAME.kids[key] = list);
+}
 const parseNames = t => [...new Set(t.split(/[\n,，]+/).map(s => s.trim()).filter(Boolean))].slice(0, 40);
 const josa = (w, a, b) => w + (hasBatchim(w) ? a : b);
 
@@ -462,7 +454,8 @@ function buildTask(key) {
   // 혼자 하기: 쓸 수 있는 물건을 모두 / 다 같이 하기: 3개 묶음으로 나눠 아이마다 한 판씩 (r: 몇 번째 판)
   const team = classOn(), r = (GAME.round && GAME.round[key]) || 1, rid = team ? `r${r}-` : '';
   const sp = GAME.split || (GAME.split = {});
-  const kidShare = (k, list) => { const g = sp[k] = sp[k] || splitForKids(list, 3); return g[(r - 1) % g.length]; };
+  // 묶음이 아이 수보다 모자라면 새로 섞어 묶음을 더 만듦 (판마다 다른 조합)
+  const kidShare = (k, list) => { const g = sp[k] = sp[k] || []; while (g.length < r) g.push(...splitForKids(list, 3)); return g[r - 1]; };
   if (key === 'laundry') {
     // 같은 종류 옷(큰 것·작은 것)을 나란히 놓아 크기를 비교할 수 있게 함
     // 종류 순서와 짝 안의 큰/작은 순서는 매번 섞음
@@ -550,7 +543,7 @@ function buildTask(key) {
     };
   }
 }
-const getTask = k => (GAME.tasks[k] = GAME.tasks[k] || buildTask(k));
+const getTask = k => (GAME.tasks[k] = GAME.tasks[k] || Object.assign(buildTask(k), { key: k }));
 
 /* =========================================================
    3. 장면 그리기 + 걷기
@@ -756,8 +749,7 @@ async function livingEnter() {
 }
 
 // 다 같이 하기: 한 아이가 한 판을 다 하면, 다음 아이가 새 물건으로 한 번 더
-// 판 수 = 물건을 3개씩 나눈 묶음 수 (적어도 2판). 선물은 2판
-const CLASS_ROUNDS = 2;
+// 판 수 = 아이 수 (활동마다 모든 아이가 한 번씩)
 // 물건을 size개씩 묶어 아이들에게 나눔. 마지막 묶음이 모자라면 앞 물건으로 채우고, 적어도 2묶음
 function splitForKids(list, size) {
   const s = shuffle(list), out = [];
@@ -768,33 +760,124 @@ function splitForKids(list, size) {
   while (out.length < 2) out.push(shuffle(s).slice(0, size));
   return out;
 }
-const roundsFor = key => {
-  const lens = Object.keys(GAME.split).filter(k => k === key || k.startsWith(key + '-')).map(k => GAME.split[k].length);
-  return lens.length ? Math.max(...lens) : CLASS_ROUNDS;
-};
+const roundsFor = key => kidsFor(key).length;
 const AGAIN_LINE = {
   laundry: '다른 옷으로 한 번 더 정리해요.',
   fruits: '과일을 새로 섞었어요. 한 번 더 정리해요.',
   blocks: '새 블럭으로 한 번 더 정리해요.',
   gifts: '새 선물로 한 번 더 모아요.',
 };
+// 돌려주는 값: true(다 함) | false(닫음) | { jump: 활동 } (설정에서 다른 활동으로)
 async function sortRounds(key) {
-  if (!classOn()) return openSort(getTask(key));
+  if (!classOn()) {
+    const res = await openSort(getTask(key));
+    return res === 'finish' ? true : res;
+  }
   while (true) {
     const task = getTask(key);
     const r = GAME.round[key] || 1;
+    TURN.cur = kidsFor(key)[r - 1];
     if (!Object.keys(task.placed).length) {           // 새 판을 시작할 때만 차례 카드
-      if (!TURN.cur) TURN.next();
       await turnCard(TURN.cur, r > 1 ? AGAIN_LINE[key] : '');
     }
-    const ok = await openSort(task);
-    if (!ok) return false;
-    (GAME.roundTasks[key] = GAME.roundTasks[key] || []).push(task);
-    TURN.next();
+    const res = await openSort(task);
+    if (!res || typeof res === 'object') return res;
+    if (res === 'finish') return true;                 // 선생님이 이 활동을 마침
+    if (res === true) (GAME.roundTasks[key] = GAME.roundTasks[key] || []).push(task);
+    TURN.last = TURN.cur;                              // 'skip' 이면 다음 아이로 그냥 넘어감
     if (r >= roundsFor(key)) return true;
     GAME.round[key] = r + 1;
-    GAME.tasks[key] = buildTask(key);
+    GAME.tasks[key] = Object.assign(buildTask(key), { key });
   }
+}
+
+/* ---------- 활동 안 설정: 차례 바꾸기 · 다음 아이로 · 다른 활동으로 바로 가기 ---------- */
+const ACT_LIST = [
+  { key: 'laundry', n: 1, label: '빨래 · 크기' },
+  { key: 'fruits', n: 2, label: '과일 · 색깔' },
+  { key: 'blocks', n: 3, label: '블럭 · 모양' },
+  { key: 'gifts', n: 4, label: '선물 · 무늬' },
+];
+function activityMenu(task, modal, closeSort) {
+  const key = task.key;
+  const team = classOn();
+  const el = document.createElement('div');
+  el.className = 'act-menu';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', '활동 설정');
+  const r = (GAME.round[key] || 1);
+  el.innerHTML = `<div class="am-box">
+      <div class="am-head"><h3>⚙️ 활동 설정</h3><button class="btn am-close">닫기 ✕</button></div>
+      ${team ? `<section><h4>차례 <small>이름을 누르면 그 아이 차례로 바꿔요</small></h4>
+        <div class="am-row"><div class="am-kids"></div><button class="btn am-skip">⏭ 다음 아이로</button></div></section>` : ''}
+      <section><h4>활동 바로 가기 <small>누르면 그 활동을 처음부터 시작해요</small></h4>
+        <div class="am-acts">${ACT_LIST.map(a => `<button class="btn am-act ${a.key === key ? 'now' : ''}" data-key="${a.key}">
+          <b>${a.n}</b>${a.label}${a.key === key ? '<small>지금</small>' : GAME.done[a.key] || (a.key === 'gifts' && GAME.giftSorted) ? '<small>다 함 ✓</small>' : ''}</button>`).join('')}</div>
+        <button class="btn am-finish">✔ 이 활동은 다 한 것으로 하기</button></section>
+    </div>`;
+  modal.querySelector('.panel').appendChild(el);
+  const shut = () => { el.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } };
+  document.addEventListener('keydown', onKey, true);
+  el.querySelector('.am-close').onclick = shut;
+  el.querySelector('.am-close').focus();
+
+  if (team) {
+    const kids = kidsFor(key);
+    const paint = () => {
+      const now = (GAME.round[key] || 1) - 1;
+      el.querySelector('.am-kids').innerHTML = kids.map((k, i) =>
+        `<button class="am-kid ${i < now ? 'done' : i === now ? 'now' : ''}" data-i="${i}">${i < now ? '✓ ' : ''}<span></span></button>`).join('');
+      el.querySelectorAll('.am-kid').forEach((b, i) => {
+        b.querySelector('span').textContent = kids[i];
+        b.onclick = () => {
+          const at = (GAME.round[key] || 1) - 1;
+          if (i === at) return;
+          const pick = kids[i];
+          if (i > at) { kids[i] = kids[at]; kids[at] = pick; }          // 뒤 차례 아이와 자리 바꿈
+          else { kids.splice(at, 0, pick); }                            // 이미 한 아이: 지금 한 번 더, 지금 아이는 바로 다음
+          TURN.cur = pick;
+          const tag = modal.querySelector('.turn-tag b');
+          if (tag) tag.textContent = pick;
+          speak(`${pick} 차례예요.`);
+          paint();
+        };
+      });
+    };
+    paint();
+    el.querySelector('.am-skip').onclick = () => { shut(); closeSort('skip'); };
+  }
+  el.querySelectorAll('.am-act').forEach(b => b.onclick = () => {
+    shut();
+    closeSort(b.dataset.key === key ? 'restart' : { jump: b.dataset.key });
+  });
+  el.querySelector('.am-finish').onclick = () => { shut(); closeSort('finish'); };
+}
+
+// 활동을 처음부터 다시 (진행·차례·묶음 지우기)
+function resetActivity(k) {
+  delete GAME.done[k]; delete GAME.tasks[k]; delete GAME.round[k]; delete GAME.kids[k]; delete GAME.roundTasks[k];
+  Object.keys(GAME.split).forEach(s => { if (s === k || s.startsWith(k + '-')) delete GAME.split[s]; });
+  if (k === 'gifts') GAME.giftSorted = false;
+}
+// 다른 활동으로 바로 가기: 그 방으로 옮겨서 바로 시작
+async function jumpTo(k, restart) {
+  if (restart || GAME.done[k] || (k === 'gifts' && GAME.giftSorted)) resetActivity(k);
+  const scene = k === 'gifts' ? 'living' : TASK_SCENE[k];
+  GAME.met.intro = true;
+  if (k === 'gifts') GAME.met.gift = true; else GAME.met[k] = true;
+  GAME.busy = true;
+  if (GAME.scene !== scene) await fadeTo(() => enterScene(scene, null));
+  await wait(450);
+  GAME.busy = false;
+  if (k === 'gifts') return openGiftSort();
+  return doTask(k);
+}
+// 설정에서 고른 결과 처리 ('restart' / { jump })
+function handleJump(key, res) {
+  if (res === 'restart') { jumpTo(key, true); return true; }
+  if (res && typeof res === 'object' && res.jump) { jumpTo(res.jump); return true; }
+  return false;
 }
 // "이번에는 ○○ 차례예요!" 큰 카드 (아이가 나올 시간을 주려고 버튼을 눌러야 시작)
 function turnCard(name, line) {
@@ -822,6 +905,7 @@ async function doTask(key) {
   GAME.busy = true;
   setGuide(null);
   const finished = await sortRounds(key);
+  if (handleJump(key, finished)) return;
   if (!finished) {
     GAME.busy = false;
     await talks(T.npc, [T.again]);
@@ -886,9 +970,10 @@ async function openGiftSort() {
   GAME.busy = true;
   setGuide(null);
   const finished = await sortRounds('gifts');
+  if (handleJump('gifts', finished)) return;
   // 보물 열기: 다 같이 하기면 두 판의 선물을 모아 원래 개수만큼
   const L = LEVELS[GAME.level];
-  const task = classOn() && GAME.roundTasks.gifts
+  const task = classOn() && GAME.roundTasks.gifts && GAME.roundTasks.gifts.length
     ? { items: L.patterns.flatMap(p => GAME.roundTasks.gifts.flatMap(t => t.items).filter(i => i.pattern === p).slice(0, L.giftsPerPattern)) }
     : getTask('gifts');
   GAME.busy = false;
